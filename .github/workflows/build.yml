@@ -1,0 +1,35 @@
+name: Build RegionCode IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest installed stable Xcode
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          candidates = []
+          for path in glob.glob('/Applications/Xcode*.app'):
+              match = re.fullmatch(r'Xcode_(\d+)\.(\d+)(?:\.(\d+))?\.app', os.path.basename(path))
+              if match:
+                  version = tuple(int(v or 0) for v in match.groups())
+                  if version >= (26, 0, 0):
+                      candidates.append((version, path))
+          assert candidates, 'Xcode 26+ is required; use a runner with the iOS 26 SDK or newer.'
+          path = max(candidates)[1] + '/Contents/Developer'
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('DEVELOPER_DIR=' + path + '\n')
+          PY
+      - name: Test and build
+        run: bash scripts/build-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RegionCode-1.0.0
+          path: build/RegionCode-1.0.0.ipa
+          if-no-files-found: error
