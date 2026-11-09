@@ -54,7 +54,7 @@ Bundle ID를 직접 바꾸려면 `RegionCode.xcodeproj/project.pbxproj`의 Debug
 bash scripts/test.sh
 ```
 
-작성 환경은 Windows이며 Swift/Xcode가 없습니다. iOS 빌드·Swift 테스트 실행·실기기 쓰기·설치 후 App Group·LiveContainer·실제 서비스 활성화는 아직 검증되지 않았습니다. `VALIDATION.md`에 실행한 검사와 남은 검증을 기록합니다.
+작성 환경은 Windows이며, GitHub Actions의 macOS/Xcode 26.3 환경에서 Swift 코어 테스트와 iPhone arm64 Release 빌드를 통과했습니다. IPA 생성·ad-hoc 서명 검증·실제 바이너리의 App Group 요청도 확인했습니다. [성공한 빌드](https://github.com/ca1ebo/RegionCode/actions/runs/42655906973)에서 artifact를 받을 수 있습니다. 실기기 쓰기·SideStore 설치 후 App Group·LiveContainer·실제 서비스 활성화는 아직 검증되지 않았습니다. `VALIDATION.md`에 자세한 검사 결과를 기록합니다.
 
 ## 출처와 라이선스
 
