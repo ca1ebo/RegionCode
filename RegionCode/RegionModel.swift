@@ -14,15 +14,17 @@ final class RegionModel: ObservableObject {
     @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var busy = false
     @Published private(set) var needsRestart = false
-    @Published var regionCodeID = "US"
+    @Published var regionCodeID = "keep"
     @Published var message: String?
     @Published var sharedBackup: SharedBackup?
     private let files: GestaltFileStore
     private let deviceID: String
+    private var didAutoRead = false
 
     var currentCode: String? { snapshot?.document.extra[GestaltKeys.regionCode] as? String }
     var originalCode: String? { snapshot?.originalValue(for: GestaltKeys.regionCode) as? String }
-    var selectedRegion: RegionPreset? { RegionPreset.all.first { $0.id == regionCodeID && $0.id != "keep" } }
+    var selectedRegion: RegionPreset? { RegionPreset.all.first { $0.id == regionCodeID } }
+    var selectedCode: String? { regionCodeID == "keep" ? currentCode : selectedRegion?.code }
 
     init() {
         let defaults = UserDefaults.standard
@@ -58,16 +60,23 @@ final class RegionModel: ObservableObject {
         self.deviceID = deviceID
     }
 
-    func read() async {
+    func autoRead() async {
+        guard !didAutoRead else { return }
+        didAutoRead = true
+        if snapshot != nil { return }
+        await read(showErrorAlert: false)
+    }
+
+    func read(showErrorAlert: Bool = true) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
         do {
             snapshot = try await files.loadDevice()
-            if let preset = RegionPreset.all.first(where: { $0.code == currentCode }) { regionCodeID = preset.id }
+            regionCodeID = "keep"
         } catch {
             snapshot = nil
-            message = error.localizedDescription
+            if showErrorAlert { message = error.localizedDescription }
         }
     }
 
@@ -88,7 +97,7 @@ final class RegionModel: ObservableObject {
                 return
             }
             snapshot = try await files.commit(edited, expected: before)
-            if let preset = RegionPreset.all.first(where: { $0.code == currentCode }) { regionCodeID = preset.id }
+            regionCodeID = "keep"
             needsRestart = true
             message = "지역 코드를 저장하고 다시 읽어 검증했습니다. 기기를 직접 재부팅하세요."
         } catch {

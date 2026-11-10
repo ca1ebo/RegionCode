@@ -1,18 +1,13 @@
-# RegionCode 1.0.1 build 4 validation — 2026-11-10
+# RegionCode 1.0.1 build 5 validation — 2026-11-10
 
 Pinned original: huamidev/GestaltX 1.0.3, 601be665cf31a94d80480de2bdb2f2ac98829e26.
 
-Local source check: PASS. Nine complete original files match their upstream Git blob hashes; the original manager access/release callback and region preset table match. UPSTREAM.json records the hashes. Removed RegionStore, RegionSnapshot, custom group whitelist and LiveContainer/cache adapters are absent from the app.
+Source check: PASS. Nine original files, the original manager access/release callback and region preset table remain unchanged. UPSTREAM.json records their source hashes. Removed custom access/group/cache adapters remain absent.
 
-Original DocumentTests and test-only upstream catalog remain unchanged. Region tests use the actual RegionModel with the original GestaltFileStore and temporary fixture files. They cover the six original presets, preservation of both sales suffixes/CacheData/unrelated values, repeated no-op, original restoration including absent fields, reopening existing 1.0.1 journals, exact backup export and invalid/stale rejection. Tests inject a fixture access callback and do not exercise the iOS private APIs on macOS.
+The region-only UI restores upstream startup/selection behavior: one automatic initial read, a silent initial access error followed by explicit-error manual retry, a Keep Current default, all original preset options, and reset to Keep Current after reading or committing. Native access/storage implementations are unchanged.
 
-macOS tests and Release iOS build: PASS.
-Run: https://github.com/ca1ebo/RegionCode/actions/runs/42744426063
-Built source commit: ef1a0d0d7165e8c4e9edc52c8f29294433e37bba.
+Tests run the unchanged upstream DocumentTests and the actual RegionModel with temporary files through the original GestaltFileStore. New coverage includes startup once, no duplicate reads or discarded staged choice on repeated appearance, already-loaded document preservation, manual reread, silent initial failure/manual retry, Keep Current with KH and absent keys, no region writes for Keep Current, and reset after apply/restore. Existing coverage retains all six regions, both sales suffixes/CacheData/unrelated values, durable journal reopening, original restore, backup export and stale/invalid rejection.
 
-Downloaded artifact digest matches GitHub. IPA ZIP CRC, 1.0.1/build 4, unchanged Bundle ID, arm64, ad-hoc signature and Korean resources verified. Original usableAppGroups API is present. Removed custom cache/LiveContainer adapter names are absent from the executable.
-IPA SHA-256: ace0972be9b85aeccafe04e5b867d933bdf83ea84e90a0aafd6460bd7f53a87e.
+macOS tests and Release iOS build: pending for build 5.
 
-Non-fatal warnings: redundant try in a test assertion; original deprecated Mach-O section lookup; no AppIntents metadata; interface-orientation declaration; deprecated codesign entitlement-output syntax.
-
-Real-device LiveContainer execution, iOS 27.0 private-API access, shutter behavior and financial-app compatibility remain unverified for this derivative build. The user reports the original GestaltX app works in LiveContainer; this is context, not a successful run of this artifact.
+The user reports successful device reading with the prior build in LiveContainer and supplied a screenshot showing KH. This is not device verification of build 5's lifecycle/selection changes. Real-device startup UI, region-write/restart effects and financial-app compatibility remain unverified for this build. macOS tests inject a fixture access callback and do not execute the iOS private APIs.

@@ -28,20 +28,20 @@ struct ContentView: View {
 
                 Section {
                     Picker("변경할 지역", selection: $model.regionCodeID) {
-                        ForEach(RegionPreset.all.filter { $0.id != "keep" }) { region in
-                            Text("\(NSLocalizedString(region.title, comment: "")) (\(region.code))").tag(region.id)
+                        ForEach(RegionPreset.all) { region in
+                            Text(NSLocalizedString(region.title, comment: "")).tag(region.id)
                         }
                     }
                     .disabled(model.snapshot == nil)
                     if model.snapshot != nil {
                         LabeledContent("변경 전", value: display(model.currentCode))
-                        LabeledContent("변경 후", value: display(model.selectedRegion?.code))
+                        LabeledContent("변경 후", value: display(model.selectedCode))
                     }
                     Button("지역 코드 적용") {
                         restoresOriginal = false
                         confirmsApply = true
                     }
-                    .disabled(model.snapshot == nil || model.currentCode == model.selectedRegion?.code)
+                    .disabled(model.snapshot == nil || model.selectedRegion == nil || model.currentCode == model.selectedCode)
                 } header: {
                     Text("지역 코드")
                 } footer: {
@@ -72,7 +72,7 @@ struct ContentView: View {
                     Text("iOS 27.x용 지역 코드 변경 앱입니다.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("오픈소스 라이선스") { showsLicense = true }
-                    Text("RegionCode 1.0.1 (4)").font(.caption).foregroundStyle(.secondary)
+                    Text("RegionCode 1.0.1 (5)").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .disabled(model.busy)
@@ -90,12 +90,13 @@ struct ContentView: View {
                 Button("적용") { Task { await model.apply(restoring: restoresOriginal) } }
             } message: {
                 if model.snapshot != nil {
-                    Text("\(display(model.currentCode)) → \(display(restoresOriginal ? model.originalCode : model.selectedRegion?.code))\n시스템 파일을 변경합니다. 백업 후 적용하며, 기기 재부팅이 필요합니다.")
+                    Text("\(display(model.currentCode)) → \(display(restoresOriginal ? model.originalCode : model.selectedCode))\n시스템 파일을 변경합니다. 백업 후 적용하며, 기기 재부팅이 필요합니다.")
                 }
             }
             .sheet(item: $model.sharedBackup) { ShareSheet(url: $0.url) }
             .sheet(isPresented: $showsLicense) { LicenseView() }
         }
+        .task { await model.autoRead() }
     }
 }
 
