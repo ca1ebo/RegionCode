@@ -1,25 +1,37 @@
-"""Check the pinned original implementation before testing or packaging."""
+from pathlib import Path
 import hashlib
 import json
-from pathlib import Path
+import plistlib
+import re
 
-root = Path(__file__).resolve().parent.parent
-manifest = json.loads((root / "UPSTREAM.json").read_text(encoding="utf-8"))
-for entry in manifest["files"]:
-    content = (root / entry["path"]).read_bytes().replace(b"\r\n", b"\n")
-    blob = b"blob " + str(len(content)).encode() + b"\0" + content
-    assert hashlib.sha1(blob).hexdigest() == entry["git_blob_sha1"], entry["path"]
-
-model = (root / "RegionCode/RegionModel.swift").read_text(encoding="utf-8")
-access = model[model.index("acquire: {"):model.index("\n    }\n\n    init(files:")]
-assert hashlib.sha256(access.encode()).hexdigest() == manifest["manager_access_sha256"], "Original access callback changed"
-preset = (root / "RegionCode/RegionPreset.swift").read_text(encoding="utf-8")
-preset = preset[preset.index("struct RegionPreset:"):].strip()
-assert hashlib.sha256(preset.encode()).hexdigest() == manifest["region_preset_sha256"], "Original region table changed"
-
-for path in (root / "RegionCode").glob("*"):
-    if path.suffix in (".swift", ".h", ".m", ".plist"):
-        source = path.read_text(encoding="utf-8")
-        for removed in ("AppGroupAccess", "RegionStore", "RegionCodeAppGroup", "LC_HOME_PATH", "LP_HOME_PATH", "liveContainerAppGroup"):
-            assert removed not in source, f"Removed adapter returned: {path.name}: {removed}"
-print(f"PASS: {len(manifest['files'])} exact upstream Git blobs, original access callback and region table; custom access adapters absent")
+root = Path(__file__).resolve().parents[1]
+manifest = json.loads((root / 'UPSTREAM.json').read_text())
+def digest(text): return hashlib.sha256(text.encode()).hexdigest()
+for entry in manifest['unchanged']:
+    assert hashlib.sha256((root / entry['path']).read_bytes()).hexdigest() == entry['sha256'], entry['path']
+manager = (root / 'GestaltX/GestaltManager.swift').read_text(encoding='utf-8')
+manager = manager.replace('RegionCode.installationID', 'GestaltX.installationID').replace('.documentDirectory', '.applicationSupportDirectory').replace('"Backups"', '"GestaltX/Backups"')
+assert digest(manager) == manifest['manager_upstream_sha256'], 'Only backup location and installation ID may differ in GestaltManager'
+view = (root / 'GestaltX/ContentView.swift').read_text(encoding='utf-8')
+regions = view.split('            Group {\n', 1)[1].split('            }.disabled(!model.hasDocument || model.isBusy)', 1)[0]
+assert digest(''.join(regions.split())) == manifest['region_sections_sha256']
+review = 'struct ChangeReviewView: View {' + view.split('struct ChangeReviewView: View {', 1)[1].split('struct BackupsView: View {', 1)[0]
+assert digest(review) == manifest['review_sha256']
+assert re.findall(r'selection: \$model\.(\w+)', view) == ['regionCodeID', 'regionID']
+for removed in ['CategoryView', 'FieldsView', 'FieldEditorView', 'AdditionalOptionsRow', 'WAPIPresetRow', 'NeoSpringView', 'SessionLogView', '.onOpenURL', 'checkSharedImport', 'openBackup(record)']:
+    assert removed not in view, removed
+assert 'await model.connect(showErrorAlert: false)' in view
+assert 'if acceptedWelcome { await autoRead() }' in view
+assert not (root / 'RegionCode/RegionModel.swift').exists()
+project = (root / 'GestaltX.xcodeproj/project.pbxproj').read_text()
+assert project.count('isa = PBXNativeTarget;') == 1
+assert 'GestaltXShare' not in project
+assert project.count('CURRENT_PROJECT_VERSION = 6;') == 2
+assert project.count('MARKETING_VERSION = 1.0.1;') == 2
+assert project.count('PRODUCT_BUNDLE_IDENTIFIER = dev.ca1ebo.regioncode.rfbb49c72327b;') == 2
+definitions = set(re.findall(r'^\t\t([A-F0-9]{24})(?: /\*.*?\*/)? =', project, re.M))
+references = set(re.findall(r'\b[A-F0-9]{24}\b', project))
+assert references == definitions, references - definitions
+info = plistlib.loads((root / 'Configuration/App-Info.plist').read_bytes())
+assert 'CFBundleURLTypes' not in info and 'CFBundleDocumentTypes' not in info
+print(f"PASS: {len(manifest['unchanged'])} unchanged upstream files, original manager logic, regional pickers, review, startup and single-target project")

@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/test.sh
-xcodebuild -project RegionCode.xcodeproj -scheme RegionCode -configuration Release \
+python3 scripts/generate_localization.py
+xcodebuild -project GestaltX.xcodeproj -scheme GestaltX -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
 
@@ -12,7 +13,7 @@ trap 'rm -rf "$staging"' EXIT
 mkdir -p "$staging/Payload"
 ditto build/DerivedData/Build/Products/Release-iphoneos/RegionCode.app "$staging/Payload/RegionCode.app"
 app="$staging/Payload/RegionCode.app"
-python3 - "$app/Info.plist" RegionCode/RegionCode.entitlements "$staging/entitlements.plist" <<'PY'
+python3 - "$app/Info.plist" GestaltX/GestaltX.entitlements "$staging/entitlements.plist" <<'PY'
 import plistlib, sys
 with open(sys.argv[1], 'rb') as source:
     info = plistlib.load(source)
@@ -36,5 +37,5 @@ with open(sys.argv[2], 'rb') as source:
     signed = plistlib.load(source)
 assert signed['com.apple.security.application-groups'] == requested['com.apple.security.application-groups']
 PY
-ditto -c -k --keepParent "$staging/Payload" build/RegionCode-1.0.1-build5.ipa
-echo 'Created build/RegionCode-1.0.1-build5.ipa for import into LiveContainer.'
+ditto -c -k --keepParent "$staging/Payload" build/RegionCode-1.0.1-build6.ipa
+echo 'Created build/RegionCode-1.0.1-build6.ipa for import into LiveContainer.'

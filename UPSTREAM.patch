@@ -1,0 +1,1234 @@
+--- upstream/.github/workflows/build.yml
++++ RegionCode/.github/workflows/build.yml
+@@ -1,82 +1,38 @@
+-name: Build IPA
+-
+-# Builds an ad-hoc signed IPA for every push to main, pull request, version
+-# tag, release, and manual dispatch. The IPA keeps the App Group entitlements
+-# of the app and its share extension, so AltStore and SideStore can register
+-# the group when they re-sign it.
+-#
+-# Every run uploads the IPA as a workflow artifact. Tag and release runs also
+-# attach it to the matching GitHub release, replacing an asset with the same
+-# name.
+-
++name: Build RegionCode IPA
+ on:
+-  release:
+-    types: [published]
++  workflow_dispatch:
+   push:
+     branches: [main]
+-    tags:
+-      - "v*"
+-  pull_request:
+-    branches: [main]
+-  workflow_dispatch:
+-    inputs:
+-      ref:
+-        description: Branch, tag, or commit to build
+-        type: string
+-        default: main
+-
++    paths-ignore: ["**.md"]
+ permissions:
+-  contents: write
+-
+-concurrency:
+-  group: build-ipa-${{ github.event.pull_request.number || github.ref }}
+-  cancel-in-progress: true
+-
++  contents: read
+ jobs:
+   build:
+-    runs-on: xcode-27
+-    timeout-minutes: 40
+-    env:
+-      REF: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+-      TAG: ${{ github.event.release.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
++    runs-on: macos-15
++    timeout-minutes: 20
+     steps:
+-      - name: Checkout source
+-        uses: actions/checkout@v7
++      - uses: actions/checkout@v4
++      - name: Select newest installed stable Xcode
++        shell: bash
++        run: |
++          python3 - <<'PY'
++          import glob, os, re
++          candidates = []
++          for path in glob.glob('/Applications/Xcode*.app'):
++              match = re.fullmatch(r'Xcode_(\d+)\.(\d+)(?:\.(\d+))?\.app', os.path.basename(path))
++              if match:
++                  version = tuple(int(v or 0) for v in match.groups())
++                  if version >= (26, 0, 0):
++                      candidates.append((version, path))
++          assert candidates, 'Xcode 26+ is required; use a runner with the iOS 26 SDK or newer.'
++          path = max(candidates)[1] + '/Contents/Developer'
++          with open(os.environ['GITHUB_ENV'], 'a') as env:
++              env.write('DEVELOPER_DIR=' + path + '\n')
++          PY
++      - name: Test and build
++        run: bash scripts/build-ipa.sh
++      - uses: actions/upload-artifact@v4
+         with:
+-          ref: ${{ env.REF }}
+-          fetch-depth: 0
+-
+-      - name: Select Xcode
+-        uses: maxim-lobanov/setup-xcode@v1
+-        with:
+-          xcode-version: latest-stable
+-
+-      - name: Use the current build script for old tags
+-        # Tags made before this workflow existed have no build script.
+-        if: env.TAG != ''
+-        env:
+-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+-        run: |
+-          git fetch --depth=1 origin "$DEFAULT_BRANCH"
+-          git checkout FETCH_HEAD -- .github/scripts/build-ipa.sh
+-
+-      - name: Build IPA
+-        id: build
+-        run: |
+-          export BUILD_DATE="$(date -u +%F)"
+-          .github/scripts/build-ipa.sh "$RUNNER_TEMP/ipa"
+-
+-      - name: Upload IPA artifact
+-        uses: actions/upload-artifact@v7
+-        with:
+-          name: GestaltX-${{ steps.build.outputs.version }}
+-          path: ${{ steps.build.outputs.ipa }}
++          name: RegionCode-1.0.1-build6
++          path: build/RegionCode-1.0.1-build6.ipa
+           if-no-files-found: error
+-          retention-days: 14
+-
+-      - name: Upload IPA to release
+-        if: env.TAG != ''
+-        env:
+-          GH_TOKEN: ${{ github.token }}
+-          IPA: ${{ steps.build.outputs.ipa }}
+-        run: gh release upload "$TAG" "$IPA" --clobber
+--- upstream/Configuration/App-Info.plist
++++ RegionCode/Configuration/App-Info.plist
+@@ -1,36 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+-<dict>
+-	<key>CFBundleDocumentTypes</key>
+-	<array>
+-		<dict>
+-			<key>CFBundleTypeName</key>
+-			<string>MobileGestalt Plist</string>
+-			<key>CFBundleTypeRole</key>
+-			<string>Editor</string>
+-			<key>LSHandlerRank</key>
+-			<string>Alternate</string>
+-			<key>LSItemContentTypes</key>
+-			<array>
+-				<string>com.apple.property-list</string>
+-				<string>public.xml</string>
+-				<string>public.data</string>
+-			</array>
+-		</dict>
+-	</array>
+-	<key>CFBundleURLTypes</key>
+-	<array>
+-		<dict>
+-			<key>CFBundleURLName</key>
+-			<string>com.huami.gestultx.import</string>
+-			<key>CFBundleURLSchemes</key>
+-			<array>
+-				<string>gestaltx</string>
+-			</array>
+-		</dict>
+-	</array>
+-	<key>LSSupportsOpeningDocumentsInPlace</key>
+-	<true/>
+-</dict>
++<dict/>
+ </plist>
+--- upstream/GestaltX/AboutView.swift
++++ RegionCode/GestaltX/AboutView.swift
+@@ -10,7 +10,7 @@
+                 HStack(spacing: 12) {
+                     BrandMark(size: 44)
+                     VStack(alignment: .leading, spacing: 3) {
+-                        Text("GestaltX").font(.headline)
++                        Text("RegionCode").font(.headline)
+                     }
+                 }.padding(.vertical, 6)
+                 Link(destination: GestaltBrand.projects) {
+@@ -53,7 +53,7 @@
+         return VStack(spacing: 8) {
+             Text("Version: \(GestaltBrand.version) (\(GestaltBrand.build))")
+                 .foregroundStyle(.secondary)
+-            Text("Developed by huamidev")
++            Text("Based on GestaltX by huamidev")
+                 .foregroundStyle(.secondary.opacity(0.7))
+             Text("© \(String(year)) huamidev. All rights reserved.")
+                 .foregroundStyle(.secondary.opacity(0.5))
+@@ -72,7 +72,6 @@
+                 NavigationLink { LicenseTextView(name: "GestaltX-GPL-3.0", title: "GNU GPL v3") } label: { Text("GNU GPL v3") }
+             }
+             Section(L("Credits")) {
+-                credit("NeoSpring", author: "rooootdev · neonmodder123 · skadz108", url: "https://github.com/rooootdev/neospring")
+                 credit("Ketamine", author: "Nouvborne", url: "https://github.com/Nouvborne/Ketamine")
+                 credit("MGKeys", author: "PoomSmart", url: "https://github.com/PoomSmart/MGKeys")
+                 credit("Nugget", author: "leminlimez", url: "https://github.com/leminlimez/Nugget")
+@@ -99,10 +98,6 @@
+                 Text(L("Available paths and MobileGestalt presets vary by device and OS build."))
+                     .font(.subheadline).foregroundStyle(.secondary)
+                 Link(L("Read Upstream Compatibility"), destination: URL(string: "https://github.com/forcequitOS/worse_query")!)
+-            }
+-            Section(L("NeoSpring")) {
+-                Text(L("NeoSpring attempts a SpringBoard refresh using WebKit. Its effectiveness varies by OS build. Some MobileGestalt changes may still need a manual device restart."))
+-                    .font(.subheadline).foregroundStyle(.secondary)
+             }
+         }.navigationTitle(L("Compatibility"))
+     }
+--- upstream/GestaltX/ContentView.swift
++++ RegionCode/GestaltX/ContentView.swift
+@@ -1,36 +1,23 @@
+ // SPDX-License-Identifier: GPL-3.0-only
+ // Copyright (C) 2026 huamidev
++// RegionCode: original regional controls and supporting views, with other entry points removed.
+ import SwiftUI
+ 
+ struct SharedFile: Identifiable { let id = UUID(); let url: URL }
+ 
+ struct ContentView: View {
+     @StateObject private var model = GestaltManager()
+-    @Environment(\.scenePhase) private var scenePhase
+-    @State private var importOffer: PlistImportOffer?
+-    @State private var showsImportConfirmation = false
+-    @State private var isCheckingSharedImport = false
+-    @State private var pendingSharedImport = false
+     @State private var sharesFile: SharedFile?
+     @State private var showsChanges = false
+-    @State private var asksRespring = false
+-    @State private var asksImportedRestore = false
+-    @State private var showsShareNotice = false
+-    @AppStorage("GestaltX.sharedImportNotice.v1") private var sharedImportNoticeShown = false
+     @State private var selectedTab = 0
+     @State private var didStart = false
+     @State private var didAutoRead = false
+-    #if targetEnvironment(simulator)
+-    @State private var previewCategory: CapabilityCategory?
+-    #endif
+     @AppStorage("GestaltX.acceptedWelcome.v1") private var acceptedWelcome = false
+ 
+     var body: some View {
+         TabView(selection: $selectedTab) {
+             NavigationStack { tools }
+                 .tabItem { Label(L("Tools"), systemImage: "square.grid.2x2") }.tag(0)
+-            NavigationStack { FieldsView() }
+-                .tabItem { Label(L("MG Control"), systemImage: "slider.horizontal.3") }.tag(1)
+             NavigationStack { BackupsView(share: { sharesFile = SharedFile(url: $0) }) }
+                 .tabItem { Label(L("Backups"), systemImage: "clock.arrow.circlepath") }.tag(2)
+             NavigationStack { AboutView() }
+@@ -38,212 +25,30 @@
+         }
+         .environmentObject(model)
+         .tint(.blue)
+-        #if targetEnvironment(simulator)
+-        .sheet(item: $previewCategory) { category in
+-            NavigationStack { CategoryView(category: category) }.environmentObject(model)
+-        }
+-        #endif
+-        .sheet(isPresented: Binding(get: { !acceptedWelcome && !isPreviewSession }, set: { _ in })) {
++        .sheet(isPresented: Binding(get: { !acceptedWelcome }, set: { _ in })) {
+             WelcomeView { acceptedWelcome = true }
+         }
+         .sheet(item: $sharesFile) { ShareSheet(url: $0.url) }
+         .sheet(isPresented: $showsChanges) { ChangeReviewView().environmentObject(model) }
+-        .fullScreenCover(isPresented: $model.isRespringing) { NeoSpringView() }
+-        .alert(L("GestaltX"), isPresented: Binding(get: { model.message != nil && !showsChanges }, set: { if !$0 { model.message = nil } })) {
++        .alert("RegionCode", isPresented: Binding(get: { model.message != nil && !showsChanges }, set: { if !$0 { model.message = nil } })) {
+             Button(L("OK"), role: .cancel) { model.message = nil }
+         } message: { Text(model.message ?? "") }
+-        .alert(L("Respring now?"), isPresented: $asksRespring) {
+-            Button(L("Cancel"), role: .cancel) {}
+-            Button(L("Respring")) { model.isRespringing = true }
+-        } message: { Text(L("This will attempt to restart SpringBoard using NeoSpring.")) }
+-        .alert(L("Import Plist"), isPresented: $showsImportConfirmation) {
+-            Button(L("Cancel"), role: .cancel) {
+-                if let offer = importOffer { model.discardImport(offer) }
+-                importOffer = nil
+-                pendingSharedImport = true
+-            }
+-            Button(L("Import")) {
+-                guard let offer = importOffer else { return }
+-                isCheckingSharedImport = true
+-                importOffer = nil
+-                pendingSharedImport = true
+-                Task {
+-                    await model.acceptImport(offer)
+-                    isCheckingSharedImport = false
+-                    await resumeSharedImports()
+-                }
+-            }
+-        } message: {
+-            Text(verbatim: (importOffer?.name ?? "") + "\n\n" + L("This plist has been verified for this device. Import it?"))
+-        }
+-        .alert(L("Restore Imported Plist"), isPresented: $asksImportedRestore) {
+-            Button(L("Cancel"), role: .cancel) {}
+-            Button(L("Restore"), role: .destructive) { Task { await model.restoreImportedPlist() } }
+-        } message: {
+-            Text(L("The current device file will be backed up before restoring. Restart the device afterward."))
+-        }
+-        .alert(L("Import Plist"), isPresented: $showsShareNotice) {
+-            Button(L("OK"), role: .cancel) {}
+-        } message: {
+-            Text(L("Share this device's plist to GestaltX to edit its keys and values or restore a verified backup. Export a copy from GestaltX first to keep a device-bound proof."))
+-        }
+-        .onOpenURL { url in
+-            if url.scheme?.lowercased() == "gestaltx", url.host == "share" {
+-                Task { await checkSharedImport() }
+-            } else if url.isFileURL {
+-                // Keep the currently displayed confirmation and its immutable
+-                // payload until the user has accepted or cancelled it.
+-                guard importOffer == nil, !showsImportConfirmation else { return }
+-                guard !isCheckingSharedImport, !model.isBusy, model.changeCount == 0 else {
+-                    if model.message == nil {
+-                        model.message = L("Save or discard your current changes before opening another plist.")
+-                    }
+-                    return
+-                }
+-                guard canPresentSharedImport else { return }
+-                isCheckingSharedImport = true
+-                Task {
+-                    defer { isCheckingSharedImport = false }
+-                    let prepared = await model.prepareFileImport(url)
+-                    guard canPresentSharedImport else { return }
+-                    importOffer = prepared
+-                    if importOffer != nil { selectedTab = 0; showsImportConfirmation = true }
+-                }
+-            }
+-        }
+-        .onChange(of: scenePhase) { _, phase in
+-            if phase == .active && !isPreviewSession { Task { await checkSharedImport() } }
+-        }
+-        .onChange(of: canPresentSharedImport) { _, ready in
+-            if ready && pendingSharedImport && !isCheckingSharedImport {
+-                Task { await resumeSharedImports() }
+-            }
+-        }
+         .onChange(of: acceptedWelcome) { _, accepted in
+-            if accepted && !isPreviewSession { Task { await autoRead(); showShareNoticeIfNeeded() } }
++            if accepted { Task { await autoRead() } }
+         }
+         .task {
+             guard !didStart else { return }
+             didStart = true
+             await model.reloadBackups()
+-            #if targetEnvironment(simulator)
+-            let arguments = ProcessInfo.processInfo.arguments
+-            if let flag = arguments.firstIndex(of: "--preview-document"), arguments.indices.contains(flag + 1) {
+-                await model.open(URL(fileURLWithPath: arguments[flag + 1]))
+-            }
+-            if let flag = arguments.firstIndex(of: "--preview-tab"), arguments.indices.contains(flag + 1), let tab = Int(arguments[flag + 1]) {
+-                selectedTab = tab
+-            }
+-            if arguments.contains("--preview-review") {
+-                if !arguments.contains("--preview-cache-option") { model.choices["pencil"] = .enable }
+-                showsChanges = true
+-            }
+-            if arguments.contains("--preview-cache-option") {
+-                model.stageCacheOption(.enable)
+-            }
+-            if let flag = arguments.firstIndex(of: "--preview-category"), arguments.indices.contains(flag + 1) {
+-                previewCategory = CapabilityCategory(rawValue: arguments[flag + 1])
+-            }
+-            if arguments.contains("--preview-document") || arguments.contains("--preview-tab") { return }
+-            #endif
+-            if acceptedWelcome { await autoRead(); showShareNoticeIfNeeded() }
+-        }
+-    }
+-
+-    private var isPreviewSession: Bool {
+-        #if targetEnvironment(simulator)
+-        let arguments = ProcessInfo.processInfo.arguments
+-        return arguments.contains("--preview-tab") || arguments.contains("--preview-document")
+-        #else
+-        return false
+-        #endif
++            if acceptedWelcome { await autoRead() }
++        }
+     }
+ 
+     private func autoRead() async {
+         guard !didAutoRead else { return }
+         didAutoRead = true
+-        if await checkSharedImport() || model.hasDocument { return }
++        if model.hasDocument { return }
+         await model.connect(showErrorAlert: false)
+-    }
+-
+-    private var canPresentSharedImport: Bool {
+-        acceptedWelcome && !model.isBusy && model.changeCount == 0 && importOffer == nil
+-            && !showsImportConfirmation && !showsChanges && !model.isRespringing
+-            && sharesFile == nil && !asksRespring && !asksImportedRestore
+-            && !showsShareNotice && model.message == nil
+-    }
+-
+-    private func resumeSharedImports() async {
+-        guard acceptedWelcome, !isPreviewSession else { return }
+-        if await checkSharedImport() { return }
+-        // Initial automatic reading may have yielded to an import that was
+-        // subsequently cancelled or rejected. Resume it when the queue empties.
+-        if didAutoRead && !model.hasDocument && !model.isBusy {
+-            await model.connect(showErrorAlert: false)
+-        }
+-    }
+-
+-    @discardableResult
+-    private func checkSharedImport() async -> Bool {
+-        guard acceptedWelcome else { return false }
+-        guard !isCheckingSharedImport, importOffer == nil else { return true }
+-        do {
+-            let entries = try SharedImportQueue.snapshot(in: SharedAppGroups.inboxes)
+-            guard !entries.isEmpty else {
+-                pendingSharedImport = false
+-                return false
+-            }
+-            guard canPresentSharedImport else {
+-                let firstNotice = !pendingSharedImport
+-                pendingSharedImport = true
+-                if model.changeCount > 0 && firstNotice && model.message == nil {
+-                    model.message = L("A shared plist is waiting. Save or discard your current changes, then import it.")
+-                }
+-                return true
+-            }
+-            pendingSharedImport = false
+-            isCheckingSharedImport = true
+-            defer { isCheckingSharedImport = false }
+-            selectedTab = 0
+-            sharedImportNoticeShown = true
+-            let selection: SharedImportQueue.Selection<PlistImportOffer> = await SharedImportQueue.next(in: entries) { inbox, entry in
+-                guard canPresentSharedImport else { return .deferred(nil) }
+-                return await model.prepareSharedPlist(entry, from: inbox)
+-            }
+-            switch selection {
+-            case .ready(let offer):
+-                // Verification may suspend while reading the device. Recheck
+-                // presentation after that await; the unacknowledged inbox file
+-                // remains available when the new modal/busy gate clears.
+-                guard canPresentSharedImport else {
+-                    pendingSharedImport = true
+-                    return true
+-                }
+-                importOffer = offer
+-                pendingSharedImport = true
+-                showsImportConfirmation = true
+-            case .deferred(let message):
+-                // A UI/busy gate can resume automatically. An unavailable device
+-                // identity waits for the next foreground/share event, avoiding
+-                // an isBusy -> retry -> isBusy loop on the same retained file.
+-                pendingSharedImport = message == nil
+-                if let message { model.message = message }
+-            case .empty(let lastRejection):
+-                pendingSharedImport = false
+-                if let lastRejection { model.message = lastRejection }
+-            }
+-            return selection.blocksAutomaticRead
+-        } catch {
+-            model.message = error.localizedDescription
+-            return true
+-        }
+-    }
+-
+-    private func showShareNoticeIfNeeded() {
+-        guard !sharedImportNoticeShown, acceptedWelcome, !isPreviewSession,
+-              importOffer == nil, model.message == nil, !pendingSharedImport else { return }
+-        sharedImportNoticeShown = true
+-        showsShareNotice = true
+     }
+ 
+     private var tools: some View {
+@@ -261,19 +66,28 @@
+                     Label(L(model.isBusy ? "Reading…" : model.hasDocument ? "Read Again" : "Read MobileGestalt"), systemImage: "arrow.clockwise")
+                 }.disabled(model.isBusy || model.changeCount > 0)
+             }
+-            Section("MobileGestalt") {
+-                ForEach(CapabilityCategory.allCases) { category in
+-                    NavigationLink { CategoryView(category: category) } label: {
+-                        Label(L(category.rawValue), systemImage: category.symbol)
+-                    }
+-                    .disabled(!model.hasDocument || model.isBusy)
+-                }
+-            }
++            Group {
++            Section {
++                Picker(L("Region Code"), selection: $model.regionCodeID) {
++                    ForEach(RegionPreset.all) { Text(L($0.title)).tag($0.id) }
++                }
++                if model.regionCodeID != "keep" { Text(L("A device restart may be required.")).font(.caption).foregroundStyle(.secondary) }
++            } footer: {
++                VStack(alignment: .leading, spacing: 6) {
++                    Text(L("Usually, changing the region code is enough. There is no need to change Sales Region."))
++                    Text(L("* If you previously changed Sales Region, restore your device's original sales region and apply it first."))
++                }
++            }
++            Section {
++                Picker(L("Sales Region"), selection: $model.regionID) {
++                    ForEach(RegionPreset.all) { Text(L($0.title)).tag($0.id) }
++                }
++                if model.regionID != "keep" { Text(L("Restart the device after changing the region.")).font(.caption).foregroundStyle(.secondary) }
++            } footer: {
++                Text(L("Changing the sales-region suffix may cause verification tools to report a mismatch with factory information."))
++            }
++            }.disabled(!model.hasDocument || model.isBusy)
+             Section(L("Actions")) {
+-                if model.snapshot?.source == .local && model.snapshot?.ownershipVerified == true {
+-                    Button { asksImportedRestore = true } label: { Label(L("Restore Imported Plist"), systemImage: "arrow.uturn.backward") }
+-                        .disabled(!model.canRestoreImportedPlist)
+-                }
+                 Button { showsChanges = true } label: {
+                     HStack {
+                         Label(L("Apply Changes"), systemImage: "checkmark")
+@@ -289,295 +103,13 @@
+                     if let url = model.exportDocument() { sharesFile = SharedFile(url: url) }
+                 } label: { Label(L("Export Plist"), systemImage: "square.and.arrow.up") }
+                     .disabled(!model.hasDocument || model.isBusy)
+-                Button { asksRespring = true } label: { Label(L("Respring"), systemImage: "arrow.trianglehead.2.clockwise.rotate.90") }
+-                    .disabled(model.isBusy)
+             }
+             if model.needsRespring {
+                 Section { Label(L("Some changes require a device restart."), systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary) }
+             }
+-            Section { NavigationLink { SessionLogView() } label: { Label(L("Log"), systemImage: "text.alignleft") } }
+-        }
+-        .navigationTitle("GestaltX")
++        }
++        .navigationTitle("RegionCode")
+         .toolbar { ToolbarItem(placement: .topBarTrailing) { if model.isBusy { ProgressView() } } }
+-    }
+-}
+-
+-struct CategoryView: View {
+-    let category: CapabilityCategory
+-    @EnvironmentObject private var model: GestaltManager
+-    var body: some View {
+-        Form {
+-            if category == .display {
+-                Section {
+-                    Picker(L("Dynamic Island Layout"), selection: $model.subtype) {
+-                        Text(L("Keep Current")).tag(0)
+-                        Text("iPhone 14 Pro · 2556").tag(2556)
+-                        Text("iPhone 14 Pro Max · 2796").tag(2796)
+-                        Text("iPhone 16 Pro · 2622").tag(2622)
+-                        Text("iPhone 16 Pro Max · 2868").tag(2868)
+-                    }
+-                    .onChange(of: model.subtype) { _, value in if value != 0 { model.choices["dynamicIsland"] = .keep } }
+-                    if let error = model.artworkEditingError {
+-                        Text(error.localizedDescription).font(.caption).foregroundStyle(.secondary)
+-                    }
+-                }.disabled(model.artworkEditingError != nil)
+-            }
+-            if category == .device {
+-                Section(L("Device Identity")) {
+-                    Toggle(L("Change Model Name"), isOn: $model.changesName)
+-                    if model.changesName {
+-                        TextField(L("Model Name"), text: $model.modelName).autocorrectionDisabled()
+-                        Text(L("A device restart may be required.")).font(.caption).foregroundStyle(.secondary)
+-                    }
+-                    if let error = model.artworkEditingError {
+-                        Text(error.localizedDescription).font(.caption).foregroundStyle(.secondary)
+-                    }
+-                }.disabled(model.artworkEditingError != nil)
+-            }
+-            if category == .intelligence {
+-                Section {
+-                    Picker(L("Region Code"), selection: $model.regionCodeID) {
+-                        ForEach(RegionPreset.all) { Text(L($0.title)).tag($0.id) }
+-                    }
+-                    if model.regionCodeID != "keep" { Text(L("A device restart may be required.")).font(.caption).foregroundStyle(.secondary) }
+-                } footer: {
+-                    VStack(alignment: .leading, spacing: 6) {
+-                        Text(L("Usually, changing the region code is enough. There is no need to change Sales Region."))
+-                        Text(L("* If you previously changed Sales Region, restore your device's original sales region and apply it first."))
+-                    }
+-                }
+-                Section {
+-                    Picker(L("Sales Region"), selection: $model.regionID) {
+-                        ForEach(RegionPreset.all) { Text(L($0.title)).tag($0.id) }
+-                    }
+-                    if model.regionID != "keep" { Text(L("Restart the device after changing the region.")).font(.caption).foregroundStyle(.secondary) }
+-                } footer: {
+-                    Text(L("Changing the sales-region suffix may cause verification tools to report a mismatch with factory information."))
+-                }
+-                Section {
+-                    Picker(L("Model Number"), selection: $model.modelID) {
+-                        ForEach(ModelPreset.all) { Text(L($0.title)).tag($0.id) }
+-                    }
+-                    HStack(alignment: .firstTextBaseline) {
+-                        if model.modelID != "keep" {
+-                            Text(L("A device restart may be required after changing the model number.")).font(.caption).foregroundStyle(.secondary)
+-                        }
+-                        Spacer(minLength: 8)
+-                        Button(L("Revert")) { Task { await model.restoreCapability(ModelPreset.restoration) } }
+-                            .font(.caption).buttonStyle(.borderless)
+-                            .disabled(!model.canRestore(ModelPreset.restoration))
+-                    }
+-                } footer: {
+-                    Text(L("Listed values apply to iPhone 18 Pro and iPhone 18 Pro Max only. Choosing a model number that does not match your hardware can make verification tools report a mismatch."))
+-                }
+-            }
+-            Section {
+-                ForEach(Capability.all.filter { $0.category == category }) { capability in
+-                    VStack(alignment: .leading, spacing: 4) {
+-                    Picker(selection: Binding(
+-                        get: { model.choices[capability.id] ?? .keep },
+-                        set: {
+-                            model.choices[capability.id] = $0
+-                            if capability.id == "dynamicIsland" && $0 != .keep { model.subtype = 0 }
+-                        }
+-                    )) {
+-                        ForEach(PresetChoice.allCases) { Text(L($0.title)).tag($0) }
+-                    } label: {
+-                        HStack(spacing: 6) {
+-                            Text(L(capability.title))
+-                            if capability.caution {
+-                                Image(systemName: "exclamationmark.triangle").font(.caption2).foregroundStyle(.orange)
+-                                    .accessibilityLabel(L("Experimental"))
+-                            }
+-                        }
+-                    }.pickerStyle(.menu)
+-                    HStack(alignment: .firstTextBaseline) {
+-                        if (model.choices[capability.id] ?? .keep) != .keep {
+-                            Text(L(capability.effectHint)).font(.caption).foregroundStyle(.secondary)
+-                        }
+-                        Spacer(minLength: 8)
+-                        Button(L("Revert")) { Task { await model.restoreCapability(capability) } }
+-                            .font(.caption).buttonStyle(.borderless)
+-                            .disabled(!model.canRestore(capability))
+-                    }
+-                    }
+-                }
+-                if category == .device {
+-                    AdditionalOptionsRow()
+-                    WAPIPresetRow()
+-                }
+-            } header: {
+-                Text(L("Presets"))
+-            }
+-            if category == .ipad || category == .advanced {
+-                Section { Text(L("Experimental settings. Back up before applying.")).font(.footnote).foregroundStyle(.secondary) }
+-            }
+-            if model.changeCount > 0 {
+-                Section { NavigationLink(L("Review Changes")) { ChangeReviewView(isSheet: false) } }
+-            }
+-        }
+-        .navigationTitle(L(category.rawValue)).disabled(model.isBusy)
+-    }
+-}
+-
+-struct AdditionalOptionsRow: View {
+-    @EnvironmentObject private var model: GestaltManager
+-
+-    private var support: Result<CachedOptionFlags, Error> {
+-        Result {
+-            guard let document = model.preview else { throw GestaltFailure("Load a document first.") }
+-            return try DeviceCacheOptions.flags(in: document)
+-        }
+-    }
+-
+-    var body: some View {
+-        switch support {
+-        case .success:
+-            VStack(alignment: .leading, spacing: 8) {
+-                Picker(L("Additional Options"), selection: Binding(
+-                    get: { model.cacheOptionChoice },
+-                    set: { model.stageCacheOption($0) }
+-                )) {
+-                    ForEach(CacheOptionChoice.allCases) { choice in
+-                        Text(choice.title).tag(choice)
+-                    }
+-                }
+-                .pickerStyle(.menu)
+-                .accessibilityIdentifier("cache-option-choice")
+-                Text(L("Some changes require a device restart."))
+-                    .font(.caption).foregroundStyle(.secondary)
+-                HStack(alignment: .firstTextBaseline) {
+-                    Spacer(minLength: 8)
+-                    Button(L("Revert")) { Task { await model.restoreCacheOption() } }
+-                        .font(.caption).buttonStyle(.borderless)
+-                        .disabled(!model.canRestoreCacheOption)
+-                        .accessibilityIdentifier("cache-option-revert")
+-                }
+-            }
+-        case .failure(let error):
+-            VStack(alignment: .leading, spacing: 4) {
+-                LabeledContent(L("Additional Options")) { Text(L("Unsupported")).foregroundStyle(.secondary) }
+-                Text(error.localizedDescription).font(.caption).foregroundStyle(.secondary)
+-            }
+-        }
+-    }
+-}
+-
+-struct WAPIPresetRow: View {
+-    @EnvironmentObject private var model: GestaltManager
+-    private var supported: Bool {
+-        guard let document = model.preview else { return false }
+-        return (try? DeviceCacheOptions.wapi(in: document)) != nil
+-    }
+-    var body: some View {
+-        if supported {
+-            Picker("WAPI", selection: Binding(get: { model.wapiChoice }, set: { model.stageWAPI($0) })) {
+-                ForEach(WAPIChoice.allCases) { choice in Text(choice.title).tag(choice) }
+-            }
+-            .pickerStyle(.menu)
+-            .accessibilityIdentifier("wapi-choice")
+-        } else {
+-            LabeledContent("WAPI") { Text(L("Unsupported")).foregroundStyle(.secondary) }
+-        }
+-    }
+-}
+-
+-struct FieldsView: View {
+-    @EnvironmentObject private var model: GestaltManager
+-    @State private var search = ""
+-    @State private var draft: FieldDraft?
+-    @State private var deletesKey: String?
+-    private var keys: [String] {
+-        (model.preview?.extra.keys.sorted() ?? []).filter { key in
+-            search.isEmpty || key.localizedCaseInsensitiveContains(search) || valueText(key).localizedCaseInsensitiveContains(search)
+-        }
+-    }
+-    private func valueText(_ key: String) -> String {
+-        guard let value = model.preview?.extra[key] else { return "" }
+-        let type = PlistValueKind.detect(value)
+-        if type == .data { return String(format: L("%lld bytes"), Int64((value as? Data)?.count ?? 0)) }
+-        return type.text(for: value)
+-    }
+-    var body: some View {
+-        List {
+-            if !model.hasDocument {
+-                ContentUnavailableView(L("No Document Open"), systemImage: "doc.text.magnifyingglass", description: Text(L("Read MobileGestalt in Tools, or share this device's plist to GestaltX.")))
+-            } else {
+-                Section {
+-                    ForEach(keys, id: \.self) { key in
+-                        Button {
+-                            guard let value = model.preview?.extra[key] else { return }
+-                            let kind = PlistValueKind.detect(value)
+-                            draft = FieldDraft(originalKey: key, key: key, kind: kind, text: kind.text(for: value), originalValue: value)
+-                        } label: {
+-                            VStack(alignment: .leading, spacing: 6) {
+-                                HStack(alignment: .firstTextBaseline) {
+-                                    Text(key).font(.system(.subheadline, design: .monospaced)).foregroundStyle(.primary).lineLimit(2)
+-                                    Spacer(minLength: 4)
+-                                    if let value = model.preview?.extra[key] {
+-                                        Text(L(PlistValueKind.detect(value).rawValue)).font(.caption2).foregroundStyle(Color.gestaltAccent)
+-                                    }
+-                                }
+-                                Text(valueText(key)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+-                            }.padding(.vertical, 5)
+-                        }
+-                        .swipeActions(allowsFullSwipe: false) { Button(L("Delete")) { deletesKey = key }.tint(.red) }
+-                    }
+-                } header: { Text("CacheExtra") }
+-                if keys.isEmpty { ContentUnavailableView.search(text: search) }
+-            }
+-        }
+-        .navigationTitle(L("MG Control"))
+-        .searchable(text: $search, prompt: L("Search keys and values"))
+-        .toolbar {
+-            ToolbarItem(placement: .topBarTrailing) {
+-                Button { draft = FieldDraft() } label: { Image(systemName: "plus").accessibilityLabel(L("Add Field")) }
+-                    .disabled(!model.hasDocument || model.isBusy)
+-            }
+-        }
+-        .sheet(item: $draft) { FieldEditorView(draft: $0).environmentObject(model) }.disabled(model.isBusy)
+-        .alert(L("Delete this field?"), isPresented: Binding(get: { deletesKey != nil }, set: { if !$0 { deletesKey = nil } })) {
+-            Button(L("Cancel"), role: .cancel) { deletesKey = nil }
+-            Button(L("Delete"), role: .destructive) { if let key = deletesKey { model.removeField(key) }; deletesKey = nil }
+-        } message: { Text(L("The deletion is staged. The device file changes only after you apply.")) }
+-    }
+-}
+-
+-struct FieldEditorView: View {
+-    @State var draft: FieldDraft
+-    @State private var error: String?
+-    @EnvironmentObject private var model: GestaltManager
+-    @Environment(\.dismiss) private var dismiss
+-    var body: some View {
+-        NavigationStack {
+-            Form {
+-                Section(L("Key")) {
+-                    TextField(L("Field Key"), text: $draft.key).font(.system(.subheadline, design: .monospaced))
+-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+-                }
+-                Section(L("Value")) {
+-                    Picker(L("Type"), selection: $draft.kind) { ForEach(PlistValueKind.allCases) { Text(L($0.rawValue)).tag($0) } }
+-                    TextEditor(text: $draft.text).font(.system(.subheadline, design: .monospaced))
+-                        .frame(minHeight: 150).textInputAutocapitalization(.never).autocorrectionDisabled()
+-                }
+-                if draft.kind == .array || draft.kind == .dictionary {
+-                    Section { Text(L("Use an XML plist fragment, including the array or dict tags. Nested data and numeric types are preserved.")).font(.footnote).foregroundStyle(.secondary) }
+-                } else if draft.kind == .data {
+-                    Section { Text(L("Data values use Base64 encoding.")).font(.footnote).foregroundStyle(.secondary) }
+-                }
+-                if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
+-            }
+-            .navigationTitle(L(draft.originalKey == nil ? "Add Field" : "Edit Field"))
+-            .navigationBarTitleDisplayMode(.inline)
+-            .toolbar {
+-                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
+-                ToolbarItem(placement: .confirmationAction) {
+-                    Button(L("Stage")) {
+-                        do { try model.stage(draft); dismiss() } catch { self.error = error.localizedDescription }
+-                    }.fontWeight(.semibold)
+-                }
+-            }
+-        }
+     }
+ }
+ 
+@@ -672,9 +204,6 @@
+                         Text(L(record.source == .device ? "Device Backup" : "Local File Backup") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.byteCount), countStyle: .file))
+                             .font(.caption).foregroundStyle(.secondary)
+                         HStack {
+-                            Button(L("Open")) { Task { await model.openBackup(record) } }
+-                                .disabled(model.changeCount > 0)
+-                            Spacer()
+                             Button(L("Export")) { Task { if let url = await model.exportBackup(record) { share(url) } } }
+                             Spacer()
+                             Button(L("Restore")) { restores = record }
+@@ -699,20 +228,6 @@
+     }
+ }
+ 
+-struct SessionLogView: View {
+-    @EnvironmentObject private var model: GestaltManager
+-    var body: some View {
+-        ScrollView {
+-            Text(model.logs.isEmpty ? L("No activity yet.") : model.logs.joined(separator: "\n"))
+-                .font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+-                .frame(maxWidth: .infinity, alignment: .leading).padding()
+-                .environment(\.layoutDirection, .leftToRight)
+-        }
+-        .navigationTitle(L("Session Log"))
+-        .toolbar { Button(L("Clear")) { model.clearLog() } }
+-    }
+-}
+-
+ struct BrandMark: View {
+     var size: CGFloat = 44
+     var body: some View {
+--- upstream/GestaltX/GestaltManager.swift
++++ RegionCode/GestaltX/GestaltManager.swift
+@@ -38,10 +38,10 @@
+ 
+     init() {
+         let defaults = UserDefaults.standard
+-        let deviceID = defaults.string(forKey: "GestaltX.installationID") ?? UUID().uuidString
+-        defaults.set(deviceID, forKey: "GestaltX.installationID")
+-        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+-            .appendingPathComponent("GestaltX/Backups", isDirectory: true)
++        let deviceID = defaults.string(forKey: "RegionCode.installationID") ?? UUID().uuidString
++        defaults.set(deviceID, forKey: "RegionCode.installationID")
++        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++            .appendingPathComponent("Backups", isDirectory: true)
+         files = GestaltFileStore(deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath), backupDirectory: directory,
+                                 deviceID: deviceID, acquire: {
+             #if targetEnvironment(simulator)
+--- upstream/GestaltX/GestaltX.entitlements
++++ RegionCode/GestaltX/GestaltX.entitlements
+@@ -4,7 +4,7 @@
+ <dict>
+ 	<key>com.apple.security.application-groups</key>
+ 	<array>
+-		<string>group.com.huami.gestultx</string>
++		<string>group.dev.ca1ebo.regioncode.rfbb49c72327b</string>
+ 	</array>
+ </dict>
+ </plist>
+--- upstream/GestaltX/WelcomeView.swift
++++ RegionCode/GestaltX/WelcomeView.swift
+@@ -12,7 +12,7 @@
+                     HStack(spacing: 14) {
+                         BrandMark(size: 52)
+                         VStack(alignment: .leading, spacing: 4) {
+-                            Text(L("Welcome to GestaltX")).font(.title3.bold())
++                            Text("RegionCode").font(.title3.bold())
+                             Text(L("MobileGestalt Editor")).font(.subheadline).foregroundStyle(.secondary)
+                         }
+                     }.padding(.vertical, 8)
+--- upstream/GestaltX.xcodeproj/project.pbxproj
++++ RegionCode/GestaltX.xcodeproj/project.pbxproj
+@@ -3,61 +3,25 @@
+ 	archiveVersion = 1;
+ 	classes = {
+ 	};
+-	objectVersion = 110;
++	objectVersion = 77;
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
+-		4590AC67EAB2441BAD0E6ED1 /* ItemProviderLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */; };
+-		0984A2204DCE106EB57ABBA5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */; };
+-		2A78BFEA3F79682B43C6174D /* GestaltXShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+-		4DD89F9BEC1BCAEA76190943 /* GXEntitlementsReader.m in Sources */ = {isa = PBXBuildFile; fileRef = D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */; };
+-		62ED10EDA2F9C8B69DEC64B2 /* SharedPlistInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */; };
+ 		67975CDCBA5A29222352F292 /* SharedPlistInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */; };
+-		7D7396741BEF3E946DADCBBA /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF236E708DA867CE2ABD1DD3 /* ShareViewController.swift */; };
+ 		A0D119FCB3963A4F9C1EAF17 /* SharedAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */; };
+-		C0E60E90A46F41C928987332 /* SharedAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */; };
+-		D57FEACAB810D3AA8EDA8E33 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 650DA52892F36D0BD4701C9E /* Foundation.framework */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXContainerItemProxy section */
+-		F569702176BDA756E86027C5 /* PBXContainerItemProxy */ = {
+-			isa = PBXContainerItemProxy;
+-			containerPortal = 3657C2D1303730E800908AE2 /* Project object */;
+-			proxyType = 1;
+-			remoteGlobalIDString = E14645B6DD100C2080D40483;
+-			remoteInfo = GestaltXShare;
+-		};
+ /* End PBXContainerItemProxy section */
+ 
+ /* Begin PBXCopyFilesBuildPhase section */
+-		98A5C44E6AFCF8251EFB9837 /* Embed App Extensions */ = {
+-			isa = PBXCopyFilesBuildPhase;
+-			buildActionMask = 2147483647;
+-			dstPath = "";
+-			dstSubfolderSpec = 13;
+-			files = (
+-				2A78BFEA3F79682B43C6174D /* GestaltXShare.appex in Embed App Extensions */,
+-			);
+-			name = "Embed App Extensions";
+-			runOnlyForDeploymentPostprocessing = 0;
+-		};
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
+-		1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ItemProviderLoad.swift; sourceTree = "<group>"; };
+ 		2EF2633193BB80FFC35C8F39 /* App-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+-		3657C2D9303730E800908AE2 /* GestaltX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltX.app; sourceTree = BUILT_PRODUCTS_DIR; };
+-		46D0711BAB4A7CD14E7A3BEE /* ShareExtension-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "ShareExtension-Bridging-Header.h"; sourceTree = "<group>"; };
+-		650DA52892F36D0BD4701C9E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+-		9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GestaltXShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+-		A1AF8FCEFCC842955E10C577 /* GestaltXShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = GestaltXShare.entitlements; sourceTree = "<group>"; };
++		3657C2D9303730E800908AE2 /* RegionCode.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RegionCode.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedPlistInbox.swift; sourceTree = "<group>"; };
+-		C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; name = Localizable.xcstrings; path = ../GestaltX/Localizable.xcstrings; sourceTree = "<group>"; };
+-		CF236E708DA867CE2ABD1DD3 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+-		D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = GXEntitlementsReader.m; path = ../GestaltX/GXEntitlementsReader.m; sourceTree = "<group>"; };
+ 		D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedAppGroups.swift; sourceTree = "<group>"; };
+-		D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = GXEntitlementsReader.h; path = ../GestaltX/GXEntitlementsReader.h; sourceTree = "<group>"; };
+-		E1681AAB87AE6E250D09FCD4 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXFileSystemSynchronizedRootGroup section */
+@@ -76,33 +40,14 @@
+ 			files = (
+ 			);
+ 		};
+-		8EAD853B7894F8DE4CBFB3D3 /* Frameworks */ = {
+-			isa = PBXFrameworksBuildPhase;
+-			buildActionMask = 2147483647;
+-			files = (
+-				D57FEACAB810D3AA8EDA8E33 /* Foundation.framework in Frameworks */,
+-			);
+-			runOnlyForDeploymentPostprocessing = 0;
+-		};
+ /* End PBXFrameworksBuildPhase section */
+ 
+ /* Begin PBXGroup section */
+-		04235207F8C07749339C8AFE /* Frameworks */ = {
+-			isa = PBXGroup;
+-			children = (
+-				7FF6AC4315CCDDE91C0CE537 /* iOS */,
+-			);
+-			name = Frameworks;
+-			sourceTree = "<group>";
+-		};
+ 		114E4B0927714FB5809477BA /* Shared */ = {
+ 			isa = PBXGroup;
+ 			children = (
+ 				B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */,
+ 				D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */,
+-				D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */,
+-				D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */,
+-				C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */,
+ 			);
+ 			name = Shared;
+ 			path = Shared;
+@@ -113,9 +58,7 @@
+ 			children = (
+ 				3657C2DB303730E800908AE2 /* GestaltX */,
+ 				3657C2DA303730E800908AE2 /* Products */,
+-				04235207F8C07749339C8AFE /* Frameworks */,
+ 				114E4B0927714FB5809477BA /* Shared */,
+-				549A67A15B582DE039CCAEE7 /* ShareExtension */,
+ 				D0ECEAEAA02D01A984128CA5 /* Configuration */,
+ 			);
+ 			sourceTree = "<group>";
+@@ -123,31 +66,9 @@
+ 		3657C2DA303730E800908AE2 /* Products */ = {
+ 			isa = PBXGroup;
+ 			children = (
+-				3657C2D9303730E800908AE2 /* GestaltX.app */,
+-				9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */,
++				3657C2D9303730E800908AE2 /* RegionCode.app */,
+ 			);
+ 			name = Products;
+-			sourceTree = "<group>";
+-		};
+-		549A67A15B582DE039CCAEE7 /* ShareExtension */ = {
+-			isa = PBXGroup;
+-			children = (
+-				1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */,
+-				CF236E708DA867CE2ABD1DD3 /* ShareViewController.swift */,
+-				E1681AAB87AE6E250D09FCD4 /* Info.plist */,
+-				A1AF8FCEFCC842955E10C577 /* GestaltXShare.entitlements */,
+-				46D0711BAB4A7CD14E7A3BEE /* ShareExtension-Bridging-Header.h */,
+-			);
+-			name = ShareExtension;
+-			path = ShareExtension;
+-			sourceTree = "<group>";
+-		};
+-		7FF6AC4315CCDDE91C0CE537 /* iOS */ = {
+-			isa = PBXGroup;
+-			children = (
+-				650DA52892F36D0BD4701C9E /* Foundation.framework */,
+-			);
+-			name = iOS;
+ 			sourceTree = "<group>";
+ 		};
+ 		D0ECEAEAA02D01A984128CA5 /* Configuration */ = {
+@@ -169,37 +90,18 @@
+ 				3657C2D5303730E800908AE2 /* Sources */,
+ 				3657C2D6303730E800908AE2 /* Frameworks */,
+ 				3657C2D7303730E800908AE2 /* Resources */,
+-				98A5C44E6AFCF8251EFB9837 /* Embed App Extensions */,
+ 			);
+ 			buildRules = (
+ 			);
+ 			dependencies = (
+-				207B17830B74CE408FA240C3 /* PBXTargetDependency */,
+ 			);
+ 			fileSystemSynchronizedGroups = (
+ 				3657C2DB303730E800908AE2 /* GestaltX */,
+ 			);
+ 			name = GestaltX;
+ 			productName = GestaltX;
+-			productReference = 3657C2D9303730E800908AE2 /* GestaltX.app */;
++			productReference = 3657C2D9303730E800908AE2 /* RegionCode.app */;
+ 			productType = "com.apple.product-type.application";
+-		};
+-		E14645B6DD100C2080D40483 /* GestaltXShare */ = {
+-			isa = PBXNativeTarget;
+-			buildConfigurationList = 40BB2C886A39AE64DC417EB1 /* Build configuration list for PBXNativeTarget "GestaltXShare" */;
+-			buildPhases = (
+-				C2F45E1AD284FDDEE3DC0E3F /* Sources */,
+-				8EAD853B7894F8DE4CBFB3D3 /* Frameworks */,
+-				30A1930077B9FC57AC0150AC /* Resources */,
+-			);
+-			buildRules = (
+-			);
+-			dependencies = (
+-			);
+-			name = GestaltXShare;
+-			productName = GestaltXShare;
+-			productReference = 9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */;
+-			productType = "com.apple.product-type.app-extension";
+ 		};
+ /* End PBXNativeTarget section */
+ 
+@@ -239,20 +141,11 @@
+ 			projectRoot = "";
+ 			targets = (
+ 				3657C2D8303730E800908AE2 /* GestaltX */,
+-				E14645B6DD100C2080D40483 /* GestaltXShare */,
+ 			);
+ 		};
+ /* End PBXProject section */
+ 
+ /* Begin PBXResourcesBuildPhase section */
+-		30A1930077B9FC57AC0150AC /* Resources */ = {
+-			isa = PBXResourcesBuildPhase;
+-			buildActionMask = 2147483647;
+-			files = (
+-				0984A2204DCE106EB57ABBA5 /* Localizable.xcstrings in Resources */,
+-			);
+-			runOnlyForDeploymentPostprocessing = 0;
+-		};
+ 		3657C2D7303730E800908AE2 /* Resources */ = {
+ 			isa = PBXResourcesBuildPhase;
+ 			files = (
+@@ -268,27 +161,9 @@
+ 				A0D119FCB3963A4F9C1EAF17 /* SharedAppGroups.swift in Sources */,
+ 			);
+ 		};
+-		C2F45E1AD284FDDEE3DC0E3F /* Sources */ = {
+-			isa = PBXSourcesBuildPhase;
+-			buildActionMask = 2147483647;
+-			files = (
+-				4590AC67EAB2441BAD0E6ED1 /* ItemProviderLoad.swift in Sources */,
+-				62ED10EDA2F9C8B69DEC64B2 /* SharedPlistInbox.swift in Sources */,
+-				C0E60E90A46F41C928987332 /* SharedAppGroups.swift in Sources */,
+-				4DD89F9BEC1BCAEA76190943 /* GXEntitlementsReader.m in Sources */,
+-				7D7396741BEF3E946DADCBBA /* ShareViewController.swift in Sources */,
+-			);
+-			runOnlyForDeploymentPostprocessing = 0;
+-		};
+ /* End PBXSourcesBuildPhase section */
+ 
+ /* Begin PBXTargetDependency section */
+-		207B17830B74CE408FA240C3 /* PBXTargetDependency */ = {
+-			isa = PBXTargetDependency;
+-			name = GestaltXShare;
+-			target = E14645B6DD100C2080D40483 /* GestaltXShare */;
+-			targetProxy = F569702176BDA756E86027C5 /* PBXContainerItemProxy */;
+-		};
+ /* End PBXTargetDependency section */
+ 
+ /* Begin XCBuildConfiguration section */
+@@ -421,12 +296,12 @@
+ 				CLANG_ENABLE_MODULES = YES;
+ 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
+ 				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 11101436;
++				CURRENT_PROJECT_VERSION = 6;
+ 				DEVELOPMENT_TEAM = "";
+ 				ENABLE_PREVIEWS = YES;
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = "Configuration/App-Info.plist";
+-				INFOPLIST_KEY_CFBundleDisplayName = GestaltX;
++				INFOPLIST_KEY_CFBundleDisplayName = RegionCode;
+ 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+ 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+ 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+@@ -438,9 +313,9 @@
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				MARKETING_VERSION = 1.0.4;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
+-				PRODUCT_NAME = GestaltX;
++				MARKETING_VERSION = 1.0.1;
++				PRODUCT_BUNDLE_IDENTIFIER = dev.ca1ebo.regioncode.rfbb49c72327b;
++				PRODUCT_NAME = RegionCode;
+ 				REGISTER_APP_GROUPS = YES;
+ 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+ 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+@@ -465,12 +340,12 @@
+ 				CLANG_ENABLE_MODULES = YES;
+ 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
+ 				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 11101436;
++				CURRENT_PROJECT_VERSION = 6;
+ 				DEVELOPMENT_TEAM = "";
+ 				ENABLE_PREVIEWS = YES;
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = "Configuration/App-Info.plist";
+-				INFOPLIST_KEY_CFBundleDisplayName = GestaltX;
++				INFOPLIST_KEY_CFBundleDisplayName = RegionCode;
+ 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+ 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+ 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+@@ -482,9 +357,9 @@
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				MARKETING_VERSION = 1.0.4;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
+-				PRODUCT_NAME = GestaltX;
++				MARKETING_VERSION = 1.0.1;
++				PRODUCT_BUNDLE_IDENTIFIER = dev.ca1ebo.regioncode.rfbb49c72327b;
++				PRODUCT_NAME = RegionCode;
+ 				REGISTER_APP_GROUPS = YES;
+ 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+ 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+@@ -500,69 +375,6 @@
+ 			};
+ 			name = Release;
+ 		};
+-		55314E5C02E742C20887DADE /* Release */ = {
+-			isa = XCBuildConfiguration;
+-			buildSettings = {
+-				APPLICATION_EXTENSION_API_ONLY = YES;
+-				CLANG_ENABLE_MODULES = YES;
+-				CLANG_ENABLE_OBJC_WEAK = NO;
+-				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
+-				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 11101436;
+-				DEVELOPMENT_TEAM = "";
+-				GENERATE_INFOPLIST_FILE = NO;
+-				INFOPLIST_FILE = ShareExtension/Info.plist;
+-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+-				LD_RUNPATH_SEARCH_PATHS = (
+-					"$(inherited)",
+-					"@executable_path/Frameworks",
+-					"@executable_path/../../Frameworks",
+-				);
+-				MARKETING_VERSION = 1.0.4;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
+-				PRODUCT_NAME = GestaltXShare;
+-				SDKROOT = iphoneos;
+-				SKIP_INSTALL = YES;
+-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+-				SWIFT_EMIT_LOC_STRINGS = YES;
+-				SWIFT_OBJC_BRIDGING_HEADER = "ShareExtension/ShareExtension-Bridging-Header.h";
+-				SWIFT_VERSION = 5.0;
+-				TARGETED_DEVICE_FAMILY = "1,2";
+-				VALIDATE_PRODUCT = YES;
+-			};
+-			name = Release;
+-		};
+-		763BA09F7468BF8BA39CFCD2 /* Debug */ = {
+-			isa = XCBuildConfiguration;
+-			buildSettings = {
+-				APPLICATION_EXTENSION_API_ONLY = YES;
+-				CLANG_ENABLE_MODULES = YES;
+-				CLANG_ENABLE_OBJC_WEAK = NO;
+-				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
+-				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 11101436;
+-				DEVELOPMENT_TEAM = "";
+-				GENERATE_INFOPLIST_FILE = NO;
+-				INFOPLIST_FILE = ShareExtension/Info.plist;
+-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+-				LD_RUNPATH_SEARCH_PATHS = (
+-					"$(inherited)",
+-					"@executable_path/Frameworks",
+-					"@executable_path/../../Frameworks",
+-				);
+-				MARKETING_VERSION = 1.0.4;
+-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
+-				PRODUCT_NAME = GestaltXShare;
+-				SDKROOT = iphoneos;
+-				SKIP_INSTALL = YES;
+-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+-				SWIFT_EMIT_LOC_STRINGS = YES;
+-				SWIFT_OBJC_BRIDGING_HEADER = "ShareExtension/ShareExtension-Bridging-Header.h";
+-				SWIFT_VERSION = 5.0;
+-				TARGETED_DEVICE_FAMILY = "1,2";
+-			};
+-			name = Debug;
+-		};
+ /* End XCBuildConfiguration section */
+ 
+ /* Begin XCConfigurationList section */
+@@ -582,15 +394,6 @@
+ 			);
+ 			defaultConfigurationName = Release;
+ 		};
+-		40BB2C886A39AE64DC417EB1 /* Build configuration list for PBXNativeTarget "GestaltXShare" */ = {
+-			isa = XCConfigurationList;
+-			buildConfigurations = (
+-				55314E5C02E742C20887DADE /* Release */,
+-				763BA09F7468BF8BA39CFCD2 /* Debug */,
+-			);
+-			defaultConfigurationIsVisible = 0;
+-			defaultConfigurationName = Release;
+-		};
+ /* End XCConfigurationList section */
+ 	};
+ 	rootObject = 3657C2D1303730E800908AE2 /* Project object */;

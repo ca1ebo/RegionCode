@@ -1,53 +1,242 @@
 {
   "repository": "https://github.com/huamidev/GestaltX",
-  "commit": "601be665cf31a94d80480de2bdb2f2ac98829e26",
-  "files": [
+  "commit": "c27895458e72e08ec2e3716ec0f7d605438d1b2f",
+  "version": "1.0.4",
+  "unchanged": [
     {
-      "path": "RegionCode/GestaltDocument.swift",
-      "upstream": "GestaltX/GestaltDocument.swift",
-      "git_blob_sha1": "7150d6db0e76e4ac67044d3a3d39b97770ccdb04"
+      "path": ".gitignore",
+      "sha256": "ef77ec5d84bc8a8feec30a9082cbeef714fe0ce180ed6943c376b67376823fb2"
     },
     {
-      "path": "RegionCode/DeviceCacheOptions.swift",
-      "upstream": "GestaltX/DeviceCacheOptions.swift",
-      "git_blob_sha1": "74656b4176af1768f25356396820ef53f97e7906"
+      "path": "GestaltX/Assets.xcassets/AccentColor.colorset/Contents.json",
+      "sha256": "885017608383e83ec4eeea2b1f2af93591d0ef61df18ec779c539abb4846e50a"
     },
     {
-      "path": "RegionCode/MobileGestaltCacheLayout.swift",
-      "upstream": "GestaltX/MobileGestaltCacheLayout.swift",
-      "git_blob_sha1": "a82a4b2f4d0f45de46685a7023b742acd4cc8354"
+      "path": "GestaltX/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "sha256": "da89a3b60169a0c4656a789c47d2d20e623f72c103ab822c922ed87339d41cf6"
     },
     {
-      "path": "RegionCode/GXMobileGestaltImage.h",
-      "upstream": "GestaltX/GXMobileGestaltImage.h",
-      "git_blob_sha1": "94c7e784d84a619c39f2fa89a39216368b626677"
+      "path": "GestaltX/Assets.xcassets/AppMark.imageset/Contents.json",
+      "sha256": "9bc0059972050276a028b2389915f5fb2cfdb24d2dcdd5fc06378afdeffe1fcd"
     },
     {
-      "path": "RegionCode/GXMobileGestaltImage.m",
-      "upstream": "GestaltX/GXMobileGestaltImage.m",
-      "git_blob_sha1": "2cdb6ace8b32163dcc3408c9450eb3b9a1af41b6"
+      "path": "GestaltX/Assets.xcassets/Contents.json",
+      "sha256": "73d83da8f89d57a704aa6df8b476cd9c2a22221daf3b9e949cecdd61e77f7cdc"
     },
     {
-      "path": "RegionCode/worse_query.h",
-      "upstream": "GestaltX/worse_query.h",
-      "git_blob_sha1": "0275bb9959889f266ec4601c64aa55ec821dca13"
+      "path": "GestaltX/Assets.xcassets/GitHubMark.imageset/Contents.json",
+      "sha256": "bd7d8a912ceda53c4dd2c1b7a4070ee3c671e9851e0eded66ace3e7196f5e7fc"
     },
     {
-      "path": "RegionCode/worse_query.m",
-      "upstream": "GestaltX/worse_query.m",
-      "git_blob_sha1": "0d98f3233797f0583cd7759b1782b83a64cb396d"
+      "path": "GestaltX/Assets.xcassets/GitHubMark.imageset/GitHubMark.svg",
+      "sha256": "7421820090b50ac79d7c2bf7c951a433d7098a8a9c474809207bdd45f62d9d46"
     },
     {
-      "path": "RegionCode/GXEntitlementsReader.h",
-      "upstream": "GestaltX/GXEntitlementsReader.h",
-      "git_blob_sha1": "b1dbc2c76fc850fc38bfd9590b75aedb9606260a"
+      "path": "GestaltX/BuildDate.txt",
+      "sha256": "146a623ac4a8012181e40b52ebd863a16cb1f15e5f3c8cbb3699e78c13516055"
     },
     {
-      "path": "RegionCode/GXEntitlementsReader.m",
-      "upstream": "GestaltX/GXEntitlementsReader.m",
-      "git_blob_sha1": "7b96d32df15578a40032efdaee74b3bdcbad21ac"
+      "path": "GestaltX/Capabilities.swift",
+      "sha256": "e0fae6d7c24fd4661142b6f2593d3bce1551b25f7c4f796c054a607da9c14140"
+    },
+    {
+      "path": "GestaltX/DeviceBoundPlist.swift",
+      "sha256": "8c17b5bf932a930aba2ee563fcbaeaefec05a36302db84ef8cfaac16fb75037b"
+    },
+    {
+      "path": "GestaltX/DeviceCacheOptions.swift",
+      "sha256": "0120fea1bd238f4ecf570c6d2d5db5cf63e5eb069f70cc83f255634127238f67"
+    },
+    {
+      "path": "GestaltX/DevicePlistIdentity.swift",
+      "sha256": "bbe1911327fea784f99f1a40d7293b5ae32338fde38d4085dd07661127705a4f"
+    },
+    {
+      "path": "GestaltX/GestaltDocument.swift",
+      "sha256": "153d685c15e2802110a605436a1bf37ecd701043a2144fe6c1383349e6a5c62b"
+    },
+    {
+      "path": "GestaltX/GestaltX-Bridging-Header.h",
+      "sha256": "88348e38ec5a6423eb1292964e072b3f2f1a8ade2e308bcd230374276af1b97a"
+    },
+    {
+      "path": "GestaltX/GestaltXApp.swift",
+      "sha256": "097d982781ae2af9240aa2679682983b674244d5707c92af8c5d1f64ed0ba28f"
+    },
+    {
+      "path": "GestaltX/GXDeviceIdentity.h",
+      "sha256": "14a6a80fdf997efab3111738dc582b807f51e9725864350439c9c50bceaa3238"
+    },
+    {
+      "path": "GestaltX/GXDeviceIdentity.m",
+      "sha256": "8c020a50aadebb83def351aa46983e03dd8a59643c216e15095df257a1f7dda9"
+    },
+    {
+      "path": "GestaltX/GXEntitlementsReader.h",
+      "sha256": "1ab9e279e74653c7001e1f29281a4023e9cae2ad54187283fb75ed2b8a8e4b11"
+    },
+    {
+      "path": "GestaltX/GXEntitlementsReader.m",
+      "sha256": "3154b2b3a0ddc32c10c81d47ac2798f73178be1ed5b6abfae4a9776499ab5561"
+    },
+    {
+      "path": "GestaltX/GXMobileGestaltImage.h",
+      "sha256": "71d9b9ffcb1b34757208124f91e09b6ebc8c954de57e5929d1a49e342f837fcc"
+    },
+    {
+      "path": "GestaltX/GXMobileGestaltImage.m",
+      "sha256": "50a8e6670b672a90e243dafdd5c2e81cb152db9beacf36478bed30f0d46b7f15"
+    },
+    {
+      "path": "GestaltX/Licenses/GestaltX-GPL-3.0.txt",
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+    },
+    {
+      "path": "GestaltX/Licenses/Primer-Octicons-MIT.txt",
+      "sha256": "c238f05b133887803259eefea2f82586b56c2452a9d8c75ad505c5ff5cdf3bd5"
+    },
+    {
+      "path": "GestaltX/Licenses/ThirdPartyNotices.txt",
+      "sha256": "e5a5b1b213d99c0ea7066977f3c9f970f847983f7b2f5f1c790b162545e816e1"
+    },
+    {
+      "path": "GestaltX/Localizable.xcstrings",
+      "sha256": "3e997c9e61fb1157d7f70dd42537a32d383f4ed892312d2da5977261436b81ac"
+    },
+    {
+      "path": "GestaltX/Localization.swift",
+      "sha256": "8dfdfab98912903c1d6038ac46ac8e5f14cfebea2f3bd0f3417183d09088fc96"
+    },
+    {
+      "path": "GestaltX/MobileGestaltCacheLayout.swift",
+      "sha256": "972c8bfd12879c7fbd68bd23e2eb9160ac5da2b26979e88e9223832ff6ec3cd6"
+    },
+    {
+      "path": "GestaltX/SharedImportQueue.swift",
+      "sha256": "78c5a54ab6380da5975737f78fd1f422092e962dfd8eee76f7069dd733ae337d"
+    },
+    {
+      "path": "GestaltX/VersionSupport.swift",
+      "sha256": "f7a953c55e1d8f5fae775949530e01547c60de2ee5625b9eaca395c14a18728c"
+    },
+    {
+      "path": "GestaltX/worse_query.h",
+      "sha256": "4c2c54e9a6283337e09fa5944a1856f1f461a35bd8ce1e486e2f094764d2c7c9"
+    },
+    {
+      "path": "GestaltX/worse_query.m",
+      "sha256": "9147a3d4fef91319e97e49f20ed1576a75bb0bc3538571147a8ffc4b51d7e281"
+    },
+    {
+      "path": "GestaltX.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+      "sha256": "ac28b35c2b940210bec0fff8e424b07fd0efe9112ab178a10533583f251a386c"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+    },
+    {
+      "path": "localization/fa.json",
+      "sha256": "5dca0da7f95d60c5566c0bc0fbe302d02df4585e9d754dcb51f28d1daf658ee1"
+    },
+    {
+      "path": "localization/ko.json",
+      "sha256": "776bcb80ed2a2e568b35947abd283b5d217299b36523af33ebec6a1d4f196a72"
+    },
+    {
+      "path": "localization/ru.json",
+      "sha256": "fcf228d9af0949763bc3f0b7cfaf8a6abb9a5f9a969970a825510d0bedfa4c34"
+    },
+    {
+      "path": "localization/vi.json",
+      "sha256": "60cef3cb1e26bbd540f0724d7e4aeaa6cfb09092c7539b6aec3b47dc07ef80e3"
+    },
+    {
+      "path": "localization/zh-Hant-HK.json",
+      "sha256": "f485b63aed79d0ac0d2ffe8dda6937a5dbf28a75769fd5703627e4ef4ca0a0fa"
+    },
+    {
+      "path": "localization/zh-Hant-TW.json",
+      "sha256": "06cadb287b0f4833156af8d05a860bf43f19e947c0b144a0e4a73f06ff8b46bb"
+    },
+    {
+      "path": "scripts/generate_localization.py",
+      "sha256": "5a6b5da1c604af53613feda04243d2e176fbb0c38cfffeab6e157d86ce32b408"
+    },
+    {
+      "path": "Shared/SharedAppGroups.swift",
+      "sha256": "8cffef34ecf980229d207c6ec56cecb2a4fb3e927a4f70407c1755cd4a3145de"
+    },
+    {
+      "path": "Shared/SharedPlistInbox.swift",
+      "sha256": "1ba2e2040af5a3c360ee77750592a2987ce07464d7bec47c12afcc899c455bc6"
+    },
+    {
+      "path": "tests/ArtworkPreservationTests.swift",
+      "sha256": "9f280fa081d991d11be3608b1432e21625aec0ebd06ccb78f22982a260312946"
+    },
+    {
+      "path": "tests/BackupIntegrityTests.swift",
+      "sha256": "eb0c60bc99a732dd94baabdb4ba8310577cc28fca1972c0b2ae300da872a3690"
+    },
+    {
+      "path": "tests/BackupLayoutTests.swift",
+      "sha256": "bf8bfeb5471b9526b76b96f7de73a166a78900c2fd1ab598dc1b4d0622dd14b8"
+    },
+    {
+      "path": "tests/CoordinatedPlistReadTests.swift",
+      "sha256": "3c6af2cac7db2b4e98445899fa65a288e693882b97f2e33f43bc62355ae32fa6"
+    },
+    {
+      "path": "tests/DeviceBoundPlistTests.swift",
+      "sha256": "fb7c8bdb9c18e378e0d49c76fb28ccaf99b9b28b8347cb6abd20474fa55dfb1e"
+    },
+    {
+      "path": "tests/DevicePlistIdentityTests.swift",
+      "sha256": "bd2c2f833c685b1823749b603b527bc5add71a9fd055e9428d88e8d4292f4fcc"
+    },
+    {
+      "path": "tests/DocumentTests.swift",
+      "sha256": "ed907c46d87426d61311dd799188546ee5289d517d21c4b0d002d290adf93b89"
+    },
+    {
+      "path": "tests/FieldValuePrecisionTests.swift",
+      "sha256": "388890a42d49b491417067eaa1d7e4f59134e58b1e2f826cac50130d96561879"
+    },
+    {
+      "path": "tests/IntegerValueTests.swift",
+      "sha256": "8e14f9fb1b48aa4d844639c0e70679a2a18479313f87222e67414a8bf2d09f43"
+    },
+    {
+      "path": "tests/SharedImportQueueTests.swift",
+      "sha256": "c912da83e29d5c0e3e59fa6d8db78650b3d838518d3e9dea17dfcc8f28f48852"
+    },
+    {
+      "path": "tests/SharedPlistInboxTests.swift",
+      "sha256": "b6a3dda0a45788e85cc3cdfe1da0104658321dd362298e70094aa6bd1df7dc28"
+    },
+    {
+      "path": "tests/WAPITests.swift",
+      "sha256": "77465029217490f19ff30e38ebdafbfc661ea8856c08482c2c0aff166424e176"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "sha256": "e5a5b1b213d99c0ea7066977f3c9f970f847983f7b2f5f1c790b162545e816e1"
     }
   ],
-  "manager_access_sha256": "e3f25a800894d0a95924501353d238ad5e61dc92b152b7eccde76d7d6444f7fd",
-  "region_preset_sha256": "312af4c83e8e37c9e0e13ac4ee8e7d3994cb0fcb8a2d6d5755df2c006e9eb375"
+  "modified": [
+    ".github/workflows/build.yml",
+    "Configuration/App-Info.plist",
+    "GestaltX/AboutView.swift",
+    "GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+    "GestaltX/Assets.xcassets/AppMark.imageset/AppMark.png",
+    "GestaltX/ContentView.swift",
+    "GestaltX/GestaltManager.swift",
+    "GestaltX/GestaltX.entitlements",
+    "GestaltX/WelcomeView.swift",
+    "GestaltX.xcodeproj/project.pbxproj"
+  ],
+  "manager_upstream_sha256": "ca8ca914a804358ef9592b67693a77788cc469b13dff5ab18150d01819d0be0e",
+  "region_sections_sha256": "4d5a7b447b4b1f1855c1b95afb88318984f5ac5e3cc702186dfc753728180c9b",
+  "review_sha256": "e39330304985904dfaac23faec4f805fa42cb36d46e833420b58c46393cf7d41"
 }
