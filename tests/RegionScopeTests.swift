@@ -14,7 +14,8 @@ import Foundation
         for suffixKeys in [[], [GestaltKeys.regionInfo], [GestaltKeys.legacyRegionInfo], [GestaltKeys.regionInfo, GestaltKeys.legacyRegionInfo]] {
             var extra: [String: Any] = [GestaltKeys.regionCode: "KH", "untouched": Data([0, 255]), "integer": NSNumber(value: UInt64.max)]
             for key in suffixKeys { extra[key] = "KH/A" }
-            let root: [String: Any] = ["CacheExtra": extra, "CacheData": Data([0, 1, 2]), "OtherRoot": "preserve"]
+            let root: [String: Any] = ["CacheExtra": extra, "CacheUUID": "region-scope-fixture", "CacheVersion": 1,
+                                       "CacheData": Data([0, 1, 2]), "OtherRoot": "preserve"]
             let bytes = try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0)
             let original = try GestaltDocument(data: bytes)
             for sales in RegionPreset.all {
