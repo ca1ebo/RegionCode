@@ -33,11 +33,14 @@ final class RegionModel: ObservableObject {
             guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27 else {
                 throw RegionFailure("기기 설정 변경은 iOS 27.x에서만 지원합니다.")
             }
-            guard let group = GXEntitlementsReader.usableAppGroup() else {
-                throw RegionFailure("앱 전용 App Group에 접근할 수 없습니다. SideStore로 직접 설치하고 App Group 권한을 유지하세요. LiveContainer의 공유 그룹은 사용하지 않습니다.")
+            guard let group = GXEntitlementsReader.usableAppGroup(),
+                  let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                throw RegionFailure("실행 환경의 App Group 권한을 확인할 수 없습니다. LiveContainer 자체의 App Group 권한과 설치 상태를 확인하세요.")
             }
             let directory = (RegionDocument.devicePath as NSString).deletingLastPathComponent
-            let handle = worse_query(directory, group, false, false)
+            let handle = try AppGroupAccess.acquire(in: container, target: URL(fileURLWithPath: directory), run: {
+                worse_query(directory, group, false, false)
+            }, release: { worse_query_release($0) })
             guard handle >= 0 else {
                 throw RegionFailure("MobileGestalt 접근이 거부되었습니다 (코드 \(handle)). App Group 서명과 OS 빌드를 확인하세요.")
             }

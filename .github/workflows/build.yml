@@ -33,6 +33,6 @@ jobs:
         run: bash scripts/build-ipa.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: RegionCode-1.0.1
-          path: build/RegionCode-1.0.1.ipa
+          name: RegionCode-1.0.1-LiveContainer
+          path: build/RegionCode-1.0.1-LiveContainer.ipa
           if-no-files-found: error

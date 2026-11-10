@@ -68,10 +68,10 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("기기 접근은 iOS 27.x와 앱 전용 App Group이 필요합니다. SideStore 직접 설치를 기준으로 합니다. LiveContainer 실행은 검증되지 않았습니다.")
+                    Text("iOS 27.x에서 사용합니다. LiveContainer에서는 호스트의 App Group을 사용하며 기존 캐시를 보관·복원합니다. 다른 내부 앱을 닫고 실행하세요.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("오픈소스 라이선스") { showsLicense = true }
-                    Text("RegionCode 1.0.1").font(.caption).foregroundStyle(.secondary)
+                    Text("RegionCode 1.0.1 · LiveContainer (3)").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .disabled(model.busy)

@@ -33,5 +33,5 @@ with open(sys.argv[2], 'rb') as source:
     signed = plistlib.load(source)
 assert signed['com.apple.security.application-groups'] == requested['com.apple.security.application-groups']
 PY
-ditto -c -k --keepParent "$staging/Payload" build/RegionCode-1.0.1.ipa
-echo 'Created build/RegionCode-1.0.1.ipa (SideStore must re-sign before installation).'
+ditto -c -k --keepParent "$staging/Payload" build/RegionCode-1.0.1-LiveContainer.ipa
+echo 'Created build/RegionCode-1.0.1-LiveContainer.ipa (SideStore must re-sign before installation).'

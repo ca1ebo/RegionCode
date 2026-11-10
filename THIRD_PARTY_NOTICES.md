@@ -20,10 +20,13 @@ Copied from the above GestaltX revision, including its diagnostic modifications.
 GXEntitlementsReader.h/.m: Copyright (C) 2026 huamidev, GPL-3.0-only.
 The retained source notices attribute the runtime entitlement-reading approach to LCSign's
 LCEntitlementsReader (Sources/LCEntitlementsReader). GestaltX added bounded signature parsing
-and effective SecTask lookup. RegionCode limits group selection to its own dedicated group
-and recognized signing suffixes, to avoid using a host/store shared cache directory.
+and effective SecTask lookup. RegionCode retains dedicated-group selection for standalone execution. LiveContainer build 3
+selects its signed host group using the host runtime interface and preserves the host cache
+around upstream access. No LiveContainer source is bundled.
 
 In 1.0.1, the original GestaltDocument, DeviceCacheOptions, MobileGestaltCacheLayout and GXMobileGestaltImage files are bundled unchanged as dependencies of the original storage engine. The upstream capability catalog is a test-only fixture. NeoSpring, the generic field-editor UI and original application artwork are not bundled. The simple globe icon is generated for
 this derivative. No warranty is provided.
 
 1.0.1 (2026-11-10): restored unchanged upstream storage and required helpers; region-only UI adapter and legacy 1.0.0 metadata import remain derivative code.
+
+1.0.1 build 3 (2026-11-10): LiveContainer host-group discovery and cache-preserving access adapter; original seven storage/access core files remain unchanged.

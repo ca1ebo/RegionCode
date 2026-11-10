@@ -1,18 +1,11 @@
-# 1.0.1 validation — 2026-11-10
+# 1.0.1 LiveContainer build 3 validation — 2026-11-10
 
-Seven upstream core files were compared byte-for-byte against GestaltX commit 601be665cf31a94d80480de2bdb2f2ac98829e26: identical.
+Seven upstream core files remain byte-identical to GestaltX commit 601be665cf31a94d80480de2bdb2f2ac98829e26. Original document tests remain unchanged.
 
-Original tests are copied unchanged to tests/UpstreamDocumentTests.swift, using the unchanged upstream catalog as a test-only fixture. The app has no capability catalog or feature-category screens.
+New checks cover host-cache preservation on success, negative handles and exceptions; token release when restoration fails; retained cache recovery after interruption; preserving concurrent writes; rejecting foreign symlinks; and locking simultaneous RegionCode accesses. Native tests cover LiveContainer host-group discovery in classic/multitasking modes and invalid host responses.
 
-Region integration tests cover all six codes, unrelated data, exact original export, reopening/restoring, originally absent codes and 1.0.0 metadata migration.
+macOS test/build: pending for build 3. Passing build 2 results do not validate this change.
 
-macOS test/build: PASS. GitHub Actions run https://github.com/ca1ebo/RegionCode/actions/runs/42694559590
-Built source commit: 2623ae185c838565c749d89f1febb228c96c0e7a.
-The unchanged upstream tests and region integration tests both passed; Release arm64 build and codesign verification passed.
+LiveContainer on-device execution, host signing/entitlement discovery, real private-API access and region changes on iOS 27.0 remain unverified. Other LiveContainer processes do not honor our lock and must be closed before use. During the upstream call the shared cache path is briefly redirected. Crash recovery requires another RegionCode access attempt; power loss and forced termination are not guaranteed safe.
 
-Downloaded artifact SHA-256 matched GitHub's digest. IPA ZIP integrity, version 1.0.1 (build 2), unchanged Bundle ID and dedicated App Group entitlement were verified.
-IPA SHA-256: 1307142c1ad497dd7717f5ade150784ad140d009a01319b10905032e30bd3747.
-
-Non-fatal build warnings: upstream deprecated Mach-O section lookup, unused AppIntents metadata extraction, interface-orientation declaration, and deprecated codesign entitlement-output syntax.
-
-Real-device iOS 27.0 access, SideStore re-signing, runtime App Group grant and bank-app compatibility remain unverified.
+Bank-app compatibility remains unverified.

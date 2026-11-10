@@ -6,6 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface GXEntitlementsReader : NSObject
 /// Resolves a usable container from this process's actual signed App Groups.
 + (nullable NSString *)usableAppGroup;
+/// The real host group, rather than a guest's simulated group, inside LiveContainer.
++ (nullable NSString *)liveContainerAppGroup;
 /// Bounded Mach-O/XML-signature parser, also usable with fixture data.
 + (nullable NSDictionary *)entitlementsInMachOData:(NSData *)data;
 @end

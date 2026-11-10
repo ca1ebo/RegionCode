@@ -3,13 +3,14 @@
 // 来源：LCSign 的 LCEntitlementsReader（Sources/LCEntitlementsReader）。
 // Runtime entitlement-reading approach adapted from LCSign.
 // GestaltX adds strict Mach-O bounds checks and effective SecTask lookup.
-// RegionCode (2026-11-10) selects only its dedicated group, including signing suffixes.
+// RegionCode selects its dedicated group, or LiveContainer's actual signed host group.
 #import "GXEntitlementsReader.h"
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #include <mach-o/fat.h>
 #include <libkern/OSByteOrder.h>
 #include <dlfcn.h>
+#include <objc/message.h>
 
 static BOOL GXRange(NSUInteger offset, NSUInteger length, NSUInteger size) {
     return offset <= size && length <= size - offset;
@@ -88,6 +89,14 @@ static NSArray *GXEffectiveGroups(void) {
     return groups;
 }
 @implementation GXEntitlementsReader
++ (NSString *)liveContainerAppGroup {
+    if (!getenv("LC_HOME_PATH") && !getenv("LP_HOME_PATH")) return nil;
+    Class host = NSClassFromString(@"LCSharedUtils");
+    SEL selector = NSSelectorFromString(@"appGroupID");
+    if (![host respondsToSelector:selector]) return nil;
+    id group = ((id (*)(id, SEL))objc_msgSend)(host, selector);
+    return [group isKindOfClass:NSString.class] && [group hasPrefix:@"group."] ? group : nil;
+}
 + (NSDictionary *)entitlementsInMachOData:(NSData *)data {
     const uint8_t *bytes = data.bytes;
     NSUInteger size = data.length;
@@ -126,6 +135,16 @@ static NSArray *GXEffectiveGroups(void) {
         id value = entitlements[@"com.apple.security.application-groups"];
         if ([value isKindOfClass:NSArray.class]) groups = value;
         GXLog([NSString stringWithFormat:@"dyld main-image signature contains %lu group(s)", (unsigned long)groups.count]);
+    }
+    NSString *hostGroup = [self liveContainerAppGroup];
+    if (hostGroup) {
+        if ([groups containsObject:hostGroup] &&
+            [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:hostGroup]) {
+            GXLog(@"selected LiveContainer's signed host App Group");
+            return hostGroup;
+        }
+        GXLog(@"LiveContainer host group is absent from the process signature");
+        return nil;
     }
     id requested = [NSBundle.mainBundle objectForInfoDictionaryKey:@"RegionCodeAppGroup"];
     if (![requested isKindOfClass:NSString.class] || ![requested hasPrefix:@"group."]) return nil;
