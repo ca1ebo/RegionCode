@@ -70,10 +70,11 @@ final class AccessCount: @unchecked Sendable {
                 try check(try await store.backups().count == beforeKeep, "Keep Current does not create a write backup")
                 try check(try Data(contentsOf: device) == beforeStartup, "Keep Current never substitutes the US code")
                 for region in RegionPreset.all where region.id != "keep" {
+                    let beforeCode = model.currentCode
                     model.regionCodeID = region.id
                     await model.apply(restoring: false)
                     try check(model.currentCode == region.code, "Selected region applied through actual UI model")
-                    try check(model.regionCodeID == "keep", "Successful apply resets to Keep Current like upstream")
+                    try check(model.regionCodeID == (beforeCode == region.code ? region.id : "keep"), "A real commit resets to Keep Current; a no-op preserves the selection like upstream")
                     var restored = model.snapshot!.document
                     restored.set(oldCode, for: GestaltKeys.regionCode)
                     try check(restored.matches(originalDocument), "Both sales regions, CacheData and every unrelated value preserved")
