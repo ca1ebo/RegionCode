@@ -3,14 +3,12 @@
 // 来源：LCSign 的 LCEntitlementsReader（Sources/LCEntitlementsReader）。
 // Runtime entitlement-reading approach adapted from LCSign.
 // GestaltX adds strict Mach-O bounds checks and effective SecTask lookup.
-// RegionCode selects its dedicated group, or LiveContainer's actual signed host group.
 #import "GXEntitlementsReader.h"
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #include <mach-o/fat.h>
 #include <libkern/OSByteOrder.h>
 #include <dlfcn.h>
-#include <objc/message.h>
 
 static BOOL GXRange(NSUInteger offset, NSUInteger length, NSUInteger size) {
     return offset <= size && length <= size - offset;
@@ -89,14 +87,6 @@ static NSArray *GXEffectiveGroups(void) {
     return groups;
 }
 @implementation GXEntitlementsReader
-+ (NSString *)liveContainerAppGroup {
-    if (!getenv("LC_HOME_PATH") && !getenv("LP_HOME_PATH")) return nil;
-    Class host = NSClassFromString(@"LCSharedUtils");
-    SEL selector = NSSelectorFromString(@"appGroupID");
-    if (![host respondsToSelector:selector]) return nil;
-    id group = ((id (*)(id, SEL))objc_msgSend)(host, selector);
-    return [group isKindOfClass:NSString.class] && [group hasPrefix:@"group."] ? group : nil;
-}
 + (NSDictionary *)entitlementsInMachOData:(NSData *)data {
     const uint8_t *bytes = data.bytes;
     NSUInteger size = data.length;
@@ -123,7 +113,8 @@ static NSArray *GXEffectiveGroups(void) {
     }
     return nil;
 }
-+ (NSString *)usableAppGroup {
++ (NSString *)usableAppGroup { return [self usableAppGroups].firstObject; }
++ (NSArray<NSString *> *)usableAppGroups {
     NSArray *groups = GXEffectiveGroups();
     if (groups) {
         GXLog([NSString stringWithFormat:@"effective signature contains %lu group(s)", (unsigned long)groups.count]);
@@ -136,34 +127,26 @@ static NSArray *GXEffectiveGroups(void) {
         if ([value isKindOfClass:NSArray.class]) groups = value;
         GXLog([NSString stringWithFormat:@"dyld main-image signature contains %lu group(s)", (unsigned long)groups.count]);
     }
-    NSString *hostGroup = [self liveContainerAppGroup];
-    if (hostGroup) {
-        if ([groups containsObject:hostGroup] &&
-            [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:hostGroup]) {
-            GXLog(@"selected LiveContainer's signed host App Group");
-            return hostGroup;
-        }
-        GXLog(@"LiveContainer host group is absent from the process signature");
-        return nil;
-    }
-    id requested = [NSBundle.mainBundle objectForInfoDictionaryKey:@"RegionCodeAppGroup"];
-    if (![requested isKindOfClass:NSString.class] || ![requested hasPrefix:@"group."]) return nil;
-    NSString *base = requested;
     NSMutableOrderedSet<NSString *> *candidates = [NSMutableOrderedSet orderedSet];
-    for (id group in groups) {
-        // worse_query replaces this group's Caches directory. Never use a store/host shared group.
-        if ([group isKindOfClass:NSString.class] &&
-            ([group isEqualToString:base] || [group hasPrefix:[base stringByAppendingString:@"."]])) {
-            [candidates addObject:group];
-        }
+    NSBundle *bundle = NSBundle.mainBundle;
+    if ([bundle.bundleURL.pathExtension isEqualToString:@"appex"]) {
+        NSURL *parent = bundle.bundleURL.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
+        bundle = [NSBundle bundleWithURL:parent] ?: bundle;
     }
+    NSString *bundleGroup = [@"group." stringByAppendingString:bundle.bundleIdentifier ?: @""];
+    for (NSString *preferred in @[bundleGroup, @"group.com.huami.gestultx"]) {
+        if ([groups containsObject:preferred]) [candidates addObject:preferred];
+    }
+    for (id group in [groups sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
+        return [[a description] compare:[b description]];
+    }]) {
+        if ([group isKindOfClass:NSString.class] && [group hasPrefix:@"group."]) [candidates addObject:group];
+    }
+    NSMutableArray<NSString *> *usable = [NSMutableArray array];
     for (NSString *candidate in candidates) {
-        if ([[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:candidate]) {
-            GXLog(@"selected a signed App Group with an accessible container");
-            return candidate;
-        }
+        if ([[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:candidate]) [usable addObject:candidate];
     }
-    GXLog(@"no signed App Group has an accessible container");
-    return nil;
+    GXLog(usable.count ? @"selected accessible signed App Groups" : @"no signed App Group has an accessible container");
+    return usable;
 }
 @end

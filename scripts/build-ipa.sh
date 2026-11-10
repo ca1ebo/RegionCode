@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ad-hoc signing preserves the entitlement request for SideStore to re-sign.
+# Ad-hoc package for import into LiveContainer; standalone installation requires re-signing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/test.sh
@@ -12,15 +12,18 @@ trap 'rm -rf "$staging"' EXIT
 mkdir -p "$staging/Payload"
 ditto build/DerivedData/Build/Products/Release-iphoneos/RegionCode.app "$staging/Payload/RegionCode.app"
 app="$staging/Payload/RegionCode.app"
-python3 - "$app/Info.plist" "$staging/entitlements.plist" <<'PY'
+python3 - "$app/Info.plist" RegionCode/RegionCode.entitlements "$staging/entitlements.plist" <<'PY'
 import plistlib, sys
 with open(sys.argv[1], 'rb') as source:
     info = plistlib.load(source)
-group = info['RegionCodeAppGroup']
-assert group == 'group.' + info['CFBundleIdentifier']
-assert '$(' not in group, 'App Group build setting was not expanded'
-with open(sys.argv[2], 'wb') as target:
-    plistlib.dump({'com.apple.security.application-groups': [group]}, target)
+with open(sys.argv[2], 'rb') as source:
+    entitlements = plistlib.load(source)
+groups = [group.replace('$(PRODUCT_BUNDLE_IDENTIFIER)', info['CFBundleIdentifier'])
+          for group in entitlements['com.apple.security.application-groups']]
+assert all(group.startswith('group.') and '$(' not in group for group in groups)
+entitlements['com.apple.security.application-groups'] = groups
+with open(sys.argv[3], 'wb') as target:
+    plistlib.dump(entitlements, target)
 PY
 codesign --force --sign - --entitlements "$staging/entitlements.plist" "$app"
 codesign --verify --strict "$app"
@@ -33,5 +36,5 @@ with open(sys.argv[2], 'rb') as source:
     signed = plistlib.load(source)
 assert signed['com.apple.security.application-groups'] == requested['com.apple.security.application-groups']
 PY
-ditto -c -k --keepParent "$staging/Payload" build/RegionCode-1.0.1-LiveContainer.ipa
-echo 'Created build/RegionCode-1.0.1-LiveContainer.ipa (SideStore must re-sign before installation).'
+ditto -c -k --keepParent "$staging/Payload" build/RegionCode-1.0.1-build4.ipa
+echo 'Created build/RegionCode-1.0.1-build4.ipa for import into LiveContainer.'

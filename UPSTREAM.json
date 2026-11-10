@@ -1,0 +1,53 @@
+{
+  "repository": "https://github.com/huamidev/GestaltX",
+  "commit": "601be665cf31a94d80480de2bdb2f2ac98829e26",
+  "files": [
+    {
+      "path": "RegionCode/GestaltDocument.swift",
+      "upstream": "GestaltX/GestaltDocument.swift",
+      "git_blob_sha1": "7150d6db0e76e4ac67044d3a3d39b97770ccdb04"
+    },
+    {
+      "path": "RegionCode/DeviceCacheOptions.swift",
+      "upstream": "GestaltX/DeviceCacheOptions.swift",
+      "git_blob_sha1": "74656b4176af1768f25356396820ef53f97e7906"
+    },
+    {
+      "path": "RegionCode/MobileGestaltCacheLayout.swift",
+      "upstream": "GestaltX/MobileGestaltCacheLayout.swift",
+      "git_blob_sha1": "a82a4b2f4d0f45de46685a7023b742acd4cc8354"
+    },
+    {
+      "path": "RegionCode/GXMobileGestaltImage.h",
+      "upstream": "GestaltX/GXMobileGestaltImage.h",
+      "git_blob_sha1": "94c7e784d84a619c39f2fa89a39216368b626677"
+    },
+    {
+      "path": "RegionCode/GXMobileGestaltImage.m",
+      "upstream": "GestaltX/GXMobileGestaltImage.m",
+      "git_blob_sha1": "2cdb6ace8b32163dcc3408c9450eb3b9a1af41b6"
+    },
+    {
+      "path": "RegionCode/worse_query.h",
+      "upstream": "GestaltX/worse_query.h",
+      "git_blob_sha1": "0275bb9959889f266ec4601c64aa55ec821dca13"
+    },
+    {
+      "path": "RegionCode/worse_query.m",
+      "upstream": "GestaltX/worse_query.m",
+      "git_blob_sha1": "0d98f3233797f0583cd7759b1782b83a64cb396d"
+    },
+    {
+      "path": "RegionCode/GXEntitlementsReader.h",
+      "upstream": "GestaltX/GXEntitlementsReader.h",
+      "git_blob_sha1": "b1dbc2c76fc850fc38bfd9590b75aedb9606260a"
+    },
+    {
+      "path": "RegionCode/GXEntitlementsReader.m",
+      "upstream": "GestaltX/GXEntitlementsReader.m",
+      "git_blob_sha1": "7b96d32df15578a40032efdaee74b3bdcbad21ac"
+    }
+  ],
+  "manager_access_sha256": "e3f25a800894d0a95924501353d238ad5e61dc92b152b7eccde76d7d6444f7fd",
+  "region_preset_sha256": "312af4c83e8e37c9e0e13ac4ee8e7d3994cb0fcb8a2d6d5755df2c006e9eb375"
+}

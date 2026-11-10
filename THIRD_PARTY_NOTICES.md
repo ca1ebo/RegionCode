@@ -1,32 +1,17 @@
 # Third-party notices
 
-RegionCode is a derivative of [huamidev/GestaltX](https://github.com/huamidev/GestaltX) at
-`601be665cf31a94d80480de2bdb2f2ac98829e26` (Copyright (C) 2026 huamidev).
-GestaltX application code is GPL-3.0-only; full text is in LICENSE and in the app.
+RegionCode is a region-only UI derivative of [huamidev/GestaltX](https://github.com/huamidev/GestaltX), commit `601be665cf31a94d80480de2bdb2f2ac98829e26` (1.0.3), Copyright (C) 2026 huamidev, GPL-3.0-only. LICENSE and the in-app LICENSE.txt contain the full license.
 
-Changes dated 2026-11-10: region-code-only UI and document model; restricted write flow;
-dedicated App Group selection; distinct app identity; Korean interface; tests and packaging.
-The application is not the official GestaltX release and is not affiliated with Apple.
+Build 4 retains nine original core files unchanged, including GXEntitlementsReader.h/.m and worse_query.h/.m. The device-access callback and region preset table are extracted unchanged from the original manager/catalog. The complete original catalog is used only in tests, outside the app target. UPSTREAM.json records the source revision and content hashes.
+
+Derivative changes: region-only Korean UI and model wiring; app name/icon and Bundle ID; app-local backup location and installation-ID key; signing/build packaging and tests. Original access selection, direct write, backup, readback and rollback implementations are retained. The derivative App Group restriction, LiveContainer-specific host lookup and shared-cache preservation adapter from earlier builds have been removed.
 
 ## worse_query
 
-Copyright (C) 2026 Taj C (forcequit / forcequitOS).
-Source: https://github.com/forcequitOS/worse_query
-License: GPL-3.0-or-later, as preserved in worse_query.h and worse_query.m.
-Copied from the above GestaltX revision, including its diagnostic modifications.
+Copyright (C) 2026 Taj C (forcequit / forcequitOS), GPL-3.0-or-later. [Source](https://github.com/forcequitOS/worse_query). Copied unchanged from the pinned GestaltX commit, including upstream diagnostics.
 
-## App Group entitlement reader
+## Runtime entitlement reader
 
-GXEntitlementsReader.h/.m: Copyright (C) 2026 huamidev, GPL-3.0-only.
-The retained source notices attribute the runtime entitlement-reading approach to LCSign's
-LCEntitlementsReader (Sources/LCEntitlementsReader). GestaltX added bounded signature parsing
-and effective SecTask lookup. RegionCode retains dedicated-group selection for standalone execution. LiveContainer build 3
-selects its signed host group using the host runtime interface and preserves the host cache
-around upstream access. No LiveContainer source is bundled.
+GXEntitlementsReader.h/.m are unchanged GestaltX sources. Their notices attribute the entitlement-reading approach to LCSign's LCEntitlementsReader. GestaltX added bounded signature parsing and effective SecTask lookup. No LiveContainer application source is bundled.
 
-In 1.0.1, the original GestaltDocument, DeviceCacheOptions, MobileGestaltCacheLayout and GXMobileGestaltImage files are bundled unchanged as dependencies of the original storage engine. The upstream capability catalog is a test-only fixture. NeoSpring, the generic field-editor UI and original application artwork are not bundled. The simple globe icon is generated for
-this derivative. No warranty is provided.
-
-1.0.1 (2026-11-10): restored unchanged upstream storage and required helpers; region-only UI adapter and legacy 1.0.0 metadata import remain derivative code.
-
-1.0.1 build 3 (2026-11-10): LiveContainer host-group discovery and cache-preserving access adapter; original seven storage/access core files remain unchanged.
+The simple globe icon was generated for this derivative. This is not the official GestaltX app and is not affiliated with Apple. No warranty is provided.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Region-only UI connected directly to GestaltX's original file store.
 import Foundation
 import SwiftUI
 import Combine
@@ -10,43 +11,51 @@ struct SharedBackup: Identifiable {
 
 @MainActor
 final class RegionModel: ObservableObject {
-    @Published private(set) var snapshot: RegionSnapshot?
+    @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var busy = false
     @Published private(set) var needsRestart = false
-    @Published var selected = Region.unitedStates
+    @Published var regionCodeID = "US"
     @Published var message: String?
     @Published var sharedBackup: SharedBackup?
-    private let store: RegionStore
+    private let files: GestaltFileStore
+    private let deviceID: String
+
+    var currentCode: String? { snapshot?.document.extra[GestaltKeys.regionCode] as? String }
+    var originalCode: String? { snapshot?.originalValue(for: GestaltKeys.regionCode) as? String }
+    var selectedRegion: RegionPreset? { RegionPreset.all.first { $0.id == regionCodeID && $0.id != "keep" } }
 
     init() {
         let defaults = UserDefaults.standard
-        let deviceID = UIDevice.current.identifierForVendor?.uuidString
-            ?? defaults.string(forKey: "RegionCode.installationID") ?? UUID().uuidString
+        let deviceID = defaults.string(forKey: "RegionCode.installationID") ?? UUID().uuidString
         defaults.set(deviceID, forKey: "RegionCode.installationID")
-        let backups = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        self.deviceID = deviceID
+        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Backups", isDirectory: true)
-        store = RegionStore(deviceURL: URL(fileURLWithPath: RegionDocument.devicePath),
-                            backupDirectory: backups, deviceID: deviceID, acquire: {
+        files = GestaltFileStore(deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath), backupDirectory: directory,
+                                deviceID: deviceID, acquire: {
             #if targetEnvironment(simulator)
-            throw RegionFailure("시뮬레이터에서는 기기 설정에 접근할 수 없습니다.")
+            throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore GestaltX.")
             #else
-            guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27 else {
-                throw RegionFailure("기기 설정 변경은 iOS 27.x에서만 지원합니다.")
+            guard let signedGroup = GXEntitlementsReader.usableAppGroup() else {
+                throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
             }
-            guard let group = GXEntitlementsReader.usableAppGroup(),
-                  let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-                throw RegionFailure("실행 환경의 App Group 권한을 확인할 수 없습니다. LiveContainer 자체의 App Group 권한과 설치 상태를 확인하세요.")
-            }
-            let directory = (RegionDocument.devicePath as NSString).deletingLastPathComponent
-            let handle = try AppGroupAccess.acquire(in: container, target: URL(fileURLWithPath: directory), run: {
-                worse_query(directory, group, false, false)
-            }, release: { worse_query_release($0) })
+            let handle = worse_query((GestaltKeys.devicePath as NSString).deletingLastPathComponent,
+                                     signedGroup, false, false)
             guard handle >= 0 else {
-                throw RegionFailure("MobileGestalt 접근이 거부되었습니다 (코드 \(handle)). App Group 서명과 OS 빌드를 확인하세요.")
+                if handle == -1 { throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.") }
+                throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
             }
             return handle
             #endif
-        }, release: { worse_query_release($0) })
+        }, release: { worse_query_release($0) }, eventSink: { text in
+            NotificationCenter.default.post(name: Notification.Name("GestaltX.worse_query.log"), object: nil,
+                                            userInfo: ["message": text])
+        })
+    }
+
+    init(files: GestaltFileStore, deviceID: String) {
+        self.files = files
+        self.deviceID = deviceID
     }
 
     func read() async {
@@ -54,9 +63,8 @@ final class RegionModel: ObservableObject {
         busy = true
         defer { busy = false }
         do {
-            let loaded = try await store.read()
-            snapshot = loaded
-            if let code = loaded.document.code, let current = Region(rawValue: code) { selected = current }
+            snapshot = try await files.loadDevice()
+            if let preset = RegionPreset.all.first(where: { $0.code == currentCode }) { regionCodeID = preset.id }
         } catch {
             snapshot = nil
             message = error.localizedDescription
@@ -68,13 +76,21 @@ final class RegionModel: ObservableObject {
         busy = true
         defer { busy = false }
         do {
-            let saved = try await store.apply(restoring ? nil : selected, expected: before)
-            let changed = before.document.code != saved.document.code
-            snapshot = saved
-            if let code = saved.document.code, let current = Region(rawValue: code) { selected = current }
-            needsRestart = needsRestart || changed
-            message = changed ? "지역 코드를 저장하고 다시 읽어 검증했습니다. 기기를 직접 재부팅하세요."
-                              : "이미 같은 지역 코드입니다. 변경하지 않았습니다."
+            var edited = before.document
+            if restoring {
+                edited.set(before.originalValue(for: GestaltKeys.regionCode), for: GestaltKeys.regionCode)
+            } else {
+                guard let preset = selectedRegion else { throw GestaltFailure("변경할 지역을 선택하세요.") }
+                edited.applyRegion(salesRegion: nil, regionCode: preset)
+            }
+            guard !edited.matches(before.document) else {
+                message = "이미 같은 지역 코드입니다. 변경하지 않았습니다."
+                return
+            }
+            snapshot = try await files.commit(edited, expected: before)
+            if let preset = RegionPreset.all.first(where: { $0.code == currentCode }) { regionCodeID = preset.id }
+            needsRestart = true
+            message = "지역 코드를 저장하고 다시 읽어 검증했습니다. 기기를 직접 재부팅하세요."
         } catch {
             snapshot = nil
             message = error.localizedDescription
@@ -82,11 +98,15 @@ final class RegionModel: ObservableObject {
     }
 
     func exportOriginal() async {
-        guard !busy, let snapshot else { return }
+        guard !busy, snapshot != nil else { return }
         busy = true
         defer { busy = false }
         do {
-            let data = try await store.exportOriginal(expected: snapshot)
+            let backups = try await files.backups().sorted { $0.date < $1.date }
+            guard let original = backups.first(where: { $0.source == .device && $0.deviceID == deviceID }) else {
+                throw GestaltFailure("내보낼 최초 백업이 없습니다.")
+            }
+            let data = try await files.backupData(original)
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("Initial-MobileGestalt.plist")
             try data.write(to: url, options: .atomic)
             sharedBackup = SharedBackup(url: url)

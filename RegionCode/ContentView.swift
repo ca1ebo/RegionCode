@@ -9,7 +9,8 @@ struct ContentView: View {
 
     private func display(_ code: String?) -> String {
         guard let code else { return "필드 없음" }
-        return Region(rawValue: code).map { "\($0.title) (\(code))" } ?? code
+        return RegionPreset.all.first { $0.code == code }
+            .map { "\(NSLocalizedString($0.title, comment: "")) (\(code))" } ?? code
     }
 
     var body: some View {
@@ -18,29 +19,29 @@ struct ContentView: View {
                 Section("기기") {
                     LabeledContent("iOS", value: UIDevice.current.systemVersion)
                     LabeledContent("상태", value: model.busy ? "처리 중…" : model.snapshot == nil ? "읽기 필요" : "읽기 완료")
-                    if let snapshot = model.snapshot {
-                        LabeledContent("현재 지역 코드", value: display(snapshot.document.code))
-                        LabeledContent("최초 기록 코드", value: display(snapshot.originalCode))
+                    if model.snapshot != nil {
+                        LabeledContent("현재 지역 코드", value: display(model.currentCode))
+                        LabeledContent("최초 기록 코드", value: display(model.originalCode))
                     }
                     Button("기기 설정 다시 읽기") { Task { await model.read() } }
                 }
 
                 Section {
-                    Picker("변경할 지역", selection: $model.selected) {
-                        ForEach(Region.allCases) { region in
-                            Text("\(region.title) (\(region.rawValue))").tag(region)
+                    Picker("변경할 지역", selection: $model.regionCodeID) {
+                        ForEach(RegionPreset.all.filter { $0.id != "keep" }) { region in
+                            Text("\(NSLocalizedString(region.title, comment: "")) (\(region.code))").tag(region.id)
                         }
                     }
                     .disabled(model.snapshot == nil)
-                    if let snapshot = model.snapshot {
-                        LabeledContent("변경 전", value: display(snapshot.document.code))
-                        LabeledContent("변경 후", value: display(model.selected.rawValue))
+                    if model.snapshot != nil {
+                        LabeledContent("변경 전", value: display(model.currentCode))
+                        LabeledContent("변경 후", value: display(model.selectedRegion?.code))
                     }
                     Button("지역 코드 적용") {
                         restoresOriginal = false
                         confirmsApply = true
                     }
-                    .disabled(model.snapshot == nil || model.snapshot?.document.code == model.selected.rawValue)
+                    .disabled(model.snapshot == nil || model.currentCode == model.selectedRegion?.code)
                 } header: {
                     Text("지역 코드")
                 } footer: {
@@ -52,7 +53,7 @@ struct ContentView: View {
                         restoresOriginal = true
                         confirmsApply = true
                     }
-                    .disabled(model.snapshot == nil || model.snapshot?.document.code == model.snapshot?.originalCode)
+                    .disabled(model.snapshot == nil || model.currentCode == model.originalCode)
                     Button("최초 백업 내보내기") { Task { await model.exportOriginal() } }
                         .disabled(model.snapshot == nil)
                 } header: {
@@ -68,10 +69,10 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("iOS 27.x에서 사용합니다. LiveContainer에서는 호스트의 App Group을 사용하며 기존 캐시를 보관·복원합니다. 다른 내부 앱을 닫고 실행하세요.")
+                    Text("iOS 27.x용 지역 코드 변경 앱입니다.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("오픈소스 라이선스") { showsLicense = true }
-                    Text("RegionCode 1.0.1 · LiveContainer (3)").font(.caption).foregroundStyle(.secondary)
+                    Text("RegionCode 1.0.1 (4)").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .disabled(model.busy)
@@ -88,8 +89,8 @@ struct ContentView: View {
                 Button("취소", role: .cancel) {}
                 Button("적용") { Task { await model.apply(restoring: restoresOriginal) } }
             } message: {
-                if let snapshot = model.snapshot {
-                    Text("\(display(snapshot.document.code)) → \(display(restoresOriginal ? snapshot.originalCode : model.selected.rawValue))\n시스템 파일을 변경합니다. 백업 후 적용하며, 기기 재부팅이 필요합니다.")
+                if model.snapshot != nil {
+                    Text("\(display(model.currentCode)) → \(display(restoresOriginal ? model.originalCode : model.selectedRegion?.code))\n시스템 파일을 변경합니다. 백업 후 적용하며, 기기 재부팅이 필요합니다.")
                 }
             }
             .sheet(item: $model.sharedBackup) { ShareSheet(url: $0.url) }
