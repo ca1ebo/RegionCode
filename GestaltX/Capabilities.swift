@@ -94,6 +94,7 @@ struct RegionPreset: Identifiable {
     let info: String
     static let all: [Self] = [
         .init(id: "keep", title: "Keep Current", code: "", info: ""),
+        .init(id: "KR", title: "South Korea", code: "KH", info: "KH/A"),
         .init(id: "US", title: "United States", code: "LL", info: "LL/A"),
         .init(id: "HK", title: "Hong Kong", code: "ZA", info: "ZA/A"),
         .init(id: "JP", title: "Japan", code: "J", info: "J/A"),

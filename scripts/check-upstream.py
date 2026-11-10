@@ -9,6 +9,15 @@ manifest = json.loads((root / 'UPSTREAM.json').read_text())
 def digest(text): return hashlib.sha256(text.encode()).hexdigest()
 for entry in manifest['unchanged']:
     assert hashlib.sha256((root / entry['path']).read_bytes()).hexdigest() == entry['sha256'], entry['path']
+capabilities = (root / 'GestaltX/Capabilities.swift').read_text(encoding='utf-8')
+korea = '        .init(id: "KR", title: "South Korea", code: "KH", info: "KH/A"),\n'
+assert capabilities.count(korea) == 1
+assert digest(capabilities.replace(korea, '')) == manifest['capabilities_upstream_sha256'], 'Only the Korean preset may differ in Capabilities'
+branding = (root / 'GestaltX/Localization.swift').read_text(encoding='utf-8')
+assert 'static let projects = URL(string: "https://github.com/ca1ebo/RegionCode")!' in branding
+about = (root / 'GestaltX/AboutView.swift').read_text(encoding='utf-8')
+assert 'Section(L("Special Thanks"))' not in about
+assert 'Link(destination: GestaltBrand.projects)' in about
 manager = (root / 'GestaltX/GestaltManager.swift').read_text(encoding='utf-8')
 manager = manager.replace('RegionCode.installationID', 'GestaltX.installationID').replace('.documentDirectory', '.applicationSupportDirectory').replace('"Backups"', '"GestaltX/Backups"')
 assert digest(manager) == manifest['manager_upstream_sha256'], 'Only backup location and installation ID may differ in GestaltManager'
@@ -26,7 +35,7 @@ assert not (root / 'RegionCode/RegionModel.swift').exists()
 project = (root / 'GestaltX.xcodeproj/project.pbxproj').read_text()
 assert project.count('isa = PBXNativeTarget;') == 1
 assert 'GestaltXShare' not in project
-assert project.count('CURRENT_PROJECT_VERSION = 6;') == 2
+assert project.count('CURRENT_PROJECT_VERSION = 7;') == 2
 assert project.count('MARKETING_VERSION = 1.0.1;') == 2
 assert project.count('PRODUCT_BUNDLE_IDENTIFIER = dev.ca1ebo.regioncode.rfbb49c72327b;') == 2
 definitions = set(re.findall(r'^\t\t([A-F0-9]{24})(?: /\*.*?\*/)? =', project, re.M))

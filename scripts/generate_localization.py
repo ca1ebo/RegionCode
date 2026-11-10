@@ -224,6 +224,7 @@ Show internal storage categories. Experimental on iPad.	显示内部存储分类
 Security Research Device	安全研究设备
 Change the SRD capability flag. This does not turn the device into an Apple SRD.	更改 SRD 功能标记，不会将设备变成 Apple 官方安全研究设备。
 United States	美国
+South Korea	韩国
 Hong Kong	中国香港
 Japan	日本
 China (Mainland)	中国大陆

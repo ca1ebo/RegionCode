@@ -101,8 +101,8 @@
 -        with:
 -          name: GestaltX-${{ steps.build.outputs.version }}
 -          path: ${{ steps.build.outputs.ipa }}
-+          name: RegionCode-1.0.1-build6
-+          path: build/RegionCode-1.0.1-build6.ipa
++          name: RegionCode-1.0.1-build7
++          path: build/RegionCode-1.0.1-build7.ipa
            if-no-files-found: error
 -          retention-days: 14
 -
@@ -163,7 +163,27 @@
                      }
                  }.padding(.vertical, 6)
                  Link(destination: GestaltBrand.projects) {
-@@ -53,7 +53,7 @@
+@@ -23,19 +23,6 @@
+             Section {
+                 LabeledContent(L("Minimum OS"), value: "iOS 26.0")
+                 NavigationLink { CompatibilityView() } label: { Label(L("Compatibility"), systemImage: "iphone.badge.checkmark") }
+-            }
+-            Section(L("Special Thanks")) {
+-                Link(destination: URL(string: "https://github.com/forcequitOS/worse_query")!) {
+-                    HStack(spacing: 12) {
+-                        Image(systemName: "cpu").font(.title3).foregroundStyle(.blue)
+-                        VStack(alignment: .leading, spacing: 4) {
+-                            Text("worse_query").font(.headline).foregroundStyle(.primary)
+-                            Text("forcequitOS · Taj C").font(.caption).foregroundStyle(.secondary)
+-                        }
+-                        Spacer()
+-                        Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.tertiary)
+-                    }.padding(.vertical, 6)
+-                }
+             }
+             Section {
+                 NavigationLink { CreditsView() } label: { Label(L("Credits & Licenses"), systemImage: "text.book.closed") }
+@@ -53,7 +40,7 @@
          return VStack(spacing: 8) {
              Text("Version: \(GestaltBrand.version) (\(GestaltBrand.build))")
                  .foregroundStyle(.secondary)
@@ -172,7 +192,7 @@
                  .foregroundStyle(.secondary.opacity(0.7))
              Text("© \(String(year)) huamidev. All rights reserved.")
                  .foregroundStyle(.secondary.opacity(0.5))
-@@ -72,7 +72,6 @@
+@@ -72,7 +59,6 @@
                  NavigationLink { LicenseTextView(name: "GestaltX-GPL-3.0", title: "GNU GPL v3") } label: { Text("GNU GPL v3") }
              }
              Section(L("Credits")) {
@@ -180,7 +200,7 @@
                  credit("Ketamine", author: "Nouvborne", url: "https://github.com/Nouvborne/Ketamine")
                  credit("MGKeys", author: "PoomSmart", url: "https://github.com/PoomSmart/MGKeys")
                  credit("Nugget", author: "leminlimez", url: "https://github.com/leminlimez/Nugget")
-@@ -99,10 +98,6 @@
+@@ -99,10 +85,6 @@
                  Text(L("Available paths and MobileGestalt presets vary by device and OS build."))
                      .font(.subheadline).foregroundStyle(.secondary)
                  Link(L("Read Upstream Compatibility"), destination: URL(string: "https://github.com/forcequitOS/worse_query")!)
@@ -191,6 +211,16 @@
              }
          }.navigationTitle(L("Compatibility"))
      }
+--- upstream/GestaltX/Capabilities.swift
++++ RegionCode/GestaltX/Capabilities.swift
+@@ -94,6 +94,7 @@
+     let info: String
+     static let all: [Self] = [
+         .init(id: "keep", title: "Keep Current", code: "", info: ""),
++        .init(id: "KR", title: "South Korea", code: "KH", info: "KH/A"),
+         .init(id: "US", title: "United States", code: "LL", info: "LL/A"),
+         .init(id: "HK", title: "Hong Kong", code: "ZA", info: "ZA/A"),
+         .init(id: "JP", title: "Japan", code: "J", info: "J/A"),
 --- upstream/GestaltX/ContentView.swift
 +++ RegionCode/GestaltX/ContentView.swift
 @@ -1,36 +1,23 @@
@@ -848,6 +878,78 @@
  	</array>
  </dict>
  </plist>
+--- upstream/GestaltX/Localizable.xcstrings
++++ RegionCode/GestaltX/Localizable.xcstrings
+@@ -11233,6 +11233,58 @@
+         }
+       }
+     },
++    "South Korea": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "South Korea"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "韩国"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "کره جنوبی"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "한국"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Южная Корея"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Hàn Quốc"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "韓國"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "韓國"
++          }
++        }
++      }
++    },
+     "Hong Kong": {
+       "localizations": {
+         "en": {
+--- upstream/GestaltX/Localization.swift
++++ RegionCode/GestaltX/Localization.swift
+@@ -5,7 +5,7 @@
+ enum GestaltBrand {
+     static let developer = "huamidev"
+     static let github = URL(string: "https://github.com/huamidev")!
+-    static let projects = URL(string: "https://github.com/huamidev/GestaltX")!
++    static let projects = URL(string: "https://github.com/ca1ebo/RegionCode")!
+     static let buildDate: String = {
+         guard let url = Bundle.main.url(forResource: "BuildDate", withExtension: "txt"),
+               let date = try? String(contentsOf: url, encoding: .utf8) else { return "2026-11-09" }
 --- upstream/GestaltX/WelcomeView.swift
 +++ RegionCode/GestaltX/WelcomeView.swift
 @@ -12,7 +12,7 @@
@@ -1095,7 +1197,7 @@
  				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
  				CODE_SIGN_STYLE = Automatic;
 -				CURRENT_PROJECT_VERSION = 11101436;
-+				CURRENT_PROJECT_VERSION = 6;
++				CURRENT_PROJECT_VERSION = 7;
  				DEVELOPMENT_TEAM = "";
  				ENABLE_PREVIEWS = YES;
  				GENERATE_INFOPLIST_FILE = YES;
@@ -1123,7 +1225,7 @@
  				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
  				CODE_SIGN_STYLE = Automatic;
 -				CURRENT_PROJECT_VERSION = 11101436;
-+				CURRENT_PROJECT_VERSION = 6;
++				CURRENT_PROJECT_VERSION = 7;
  				DEVELOPMENT_TEAM = "";
  				ENABLE_PREVIEWS = YES;
  				GENERATE_INFOPLIST_FILE = YES;
@@ -1232,3 +1334,200 @@
  /* End XCConfigurationList section */
  	};
  	rootObject = 3657C2D1303730E800908AE2 /* Project object */;
+--- upstream/localization/fa.json
++++ RegionCode/localization/fa.json
+@@ -197,6 +197,7 @@
+   "Security Research Device": "دستگاه پژوهش امنیتی",
+   "Change the SRD capability flag. This does not turn the device into an Apple SRD.": "پرچم SRD را تغییر دهید. این کار دستگاه را به یک Apple SRD واقعی تبدیل نمی‌کند.",
+   "United States": "ایالات متحده",
++  "South Korea": "کره جنوبی",
+   "Hong Kong": "هنگ‌کنگ",
+   "Japan": "ژاپن",
+   "China (Mainland)": "چین، سرزمین اصلی",
+--- upstream/localization/ko.json
++++ RegionCode/localization/ko.json
+@@ -197,6 +197,7 @@
+   "Security Research Device": "보안 연구 기기",
+   "Change the SRD capability flag. This does not turn the device into an Apple SRD.": "SRD 기능 플래그를 변경합니다. 기기가 실제 Apple SRD로 변환되지는 않습니다.",
+   "United States": "미국",
++  "South Korea": "한국",
+   "Hong Kong": "홍콩",
+   "Japan": "일본",
+   "China (Mainland)": "중국 본토",
+--- upstream/localization/ru.json
++++ RegionCode/localization/ru.json
+@@ -197,6 +197,7 @@
+   "Security Research Device": "Устройство для исследования безопасности",
+   "Change the SRD capability flag. This does not turn the device into an Apple SRD.": "Изменить флаг SRD. Это не превращает устройство в официальное Apple SRD.",
+   "United States": "США",
++  "South Korea": "Южная Корея",
+   "Hong Kong": "Гонконг",
+   "Japan": "Япония",
+   "China (Mainland)": "Материковый Китай",
+--- upstream/localization/vi.json
++++ RegionCode/localization/vi.json
+@@ -197,6 +197,7 @@
+   "Security Research Device": "Thiết bị nghiên cứu bảo mật",
+   "Change the SRD capability flag. This does not turn the device into an Apple SRD.": "Đổi cờ SRD. Thao tác này không biến thiết bị thành Apple SRD.",
+   "United States": "Hoa Kỳ",
++  "South Korea": "Hàn Quốc",
+   "Hong Kong": "Hồng Kông",
+   "Japan": "Nhật Bản",
+   "China (Mainland)": "Trung Quốc đại lục",
+--- upstream/localization/zh-Hant-HK.json
++++ RegionCode/localization/zh-Hant-HK.json
+@@ -197,6 +197,7 @@
+   "Security Research Device": "安全研究設備",
+   "Change the SRD capability flag. This does not turn the device into an Apple SRD.": "更改 SRD 功能標記，不會將設備變成 Apple 官方安全研究設備。",
+   "United States": "美國",
++  "South Korea": "韓國",
+   "Hong Kong": "香港",
+   "Japan": "日本",
+   "China (Mainland)": "中國內地",
+--- upstream/localization/zh-Hant-TW.json
++++ RegionCode/localization/zh-Hant-TW.json
+@@ -197,6 +197,7 @@
+   "Security Research Device": "安全研究裝置",
+   "Change the SRD capability flag. This does not turn the device into an Apple SRD.": "更改 SRD 功能標記，不會將裝置變成 Apple 官方安全研究裝置。",
+   "United States": "美國",
++  "South Korea": "韓國",
+   "Hong Kong": "香港",
+   "Japan": "日本",
+   "China (Mainland)": "中國大陸",
+--- upstream/README.md
++++ RegionCode/README.md
+@@ -1,97 +1,38 @@
+-<p align="center">
+-  <img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="GestaltX" width="112" height="112">
+-</p>
++# RegionCode 1.0.1 (build 7)
+ 
+-<h1 align="center">GestaltX</h1>
++GestaltX 최신 원본 프로젝트에서 지역 설정만 남긴 개인용 빌드입니다.
++기준: [GestaltX 1.0.4 / c278954](https://github.com/huamidev/GestaltX/tree/c27895458e72e08ec2e3716ec0f7d605438d1b2f).
+ 
+-[![Version](https://img.shields.io/badge/version-1.0.4-blue)](https://github.com/huamidev/GestaltX)
+-[![Platform](https://img.shields.io/badge/iOS-27.x-black?logo=apple)](#compatibility)
+-[![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)](https://github.com/huamidev/GestaltX)
+-[![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
++- 원본 **지역 코드 / 판매 지역** 두 메뉴와 기본값인 **현재 값 유지**를 사용하며, 국가 목록에 **한국(KH / KH/A)**을 추가했습니다.
++- 원본의 시작 시 자동 읽기, 다시 읽기, 변경 검토, 적용, 취소를 사용합니다.
++- 원본의 자동 백업·쓰기 후 검증·실패 시 복구를 유지합니다. 원본 백업 화면에서 내보내기와 복원을 할 수 있습니다.
++- 다이내믹 아일랜드·인텔리전스 등의 프리셋 화면, 임의 필드 편집, 외부 파일 가져오기, 공유 확장, 리스프링, 로그 화면은 제거했습니다.
++- 자체 `RegionModel`은 삭제했습니다. 새 지역 변경 로직이나 LiveContainer 전용 접근 코드를 추가하지 않았습니다.
+ 
+-[English](README.md) · [简体中文](README_ZH-CN.md)
++## 원본과 다른 부분
+ 
+-A MobileGestalt editor for iPhone and iPad. Developed by [huamidev](https://github.com/huamidev).
++`UPSTREAM.json`은 그대로 복사한 파일의 해시를, `UPSTREAM.patch`는 변경 파일의 차이를 기록합니다.
++원본 `GestaltManager`의 처리 로직을 유지하며, 이전 버전의 백업을 읽도록 설치 식별값 키(`RegionCode.installationID`)와 백업 경로(`Documents/Backups`)만 기존 앱 값으로 설정했습니다.
++두 선택 메뉴와 변경 검토 화면의 코드는 원본과 동일하며, 공유 국가 목록에 한국 항목을 추가했습니다. 정보 화면의 감사의 글을 제거하고 GitHub 저장소 링크를 `ca1ebo/RegionCode`로 변경했습니다. 메뉴 삭제·배치, 앱 이름·아이콘, 번들 ID·App Group·버전, 공유 확장 제거, 빌드 설정은 변경했습니다.
++사용하지 않는 원본 기능의 일부 타입은 원본 처리 코드의 의존성이므로 남아 있지만 실행 메뉴는 없습니다.
++자동 검증과 테스트·빌드 스크립트는 앱 기능과 별개입니다.
+ 
+-## Features
++## 사용
+ 
+-| Category | Presets and tools |
+-| --- | --- |
+-| Display | Dynamic Island capability and layout, Always-On Display, AOD Vibrancy, Liquid Glass low-power rendering |
+-| Device | Model name, boot/shutdown chime, charge limit, tap to wake, Camera Control settings, Action Button settings |
+-| iPad | Apple Pencil settings, Stage Manager capability, iPad app compatibility |
+-| Intelligence | Independent region-code options, Apple Intelligence capability flag, and sales-region options for activation attempts on China-mainland devices |
+-| Advanced | Apple internal feature flags, internal storage view, Security Research Device flag |
+-| Field editor | Read, search, add, edit, and remove `CacheExtra` fields; local plist import/export; String, Integer, Real, Boolean, Data, Date, Array, and Dictionary values |
+-| Changes | Automatic reading and manual re-read, staged before/after review, verified writes, per-preset restore |
+-| Backups | Automatic initial backup before device editing, backup before every write, original-value records; open, export, restore, and delete |
+-| Logs & respring | Actual exploit-stage logs and manual NeoSpring respring |
++LiveContainer에서 기존 앱을 삭제하지 말고 IPA로 업데이트하세요. 앱을 삭제하면 앱 안에 저장된 백업도 사라질 수 있습니다.
++첫 안내 확인 후 자동으로 읽습니다. 두 설정을 고르고 **변경 적용 → 변경 검토 → 기기에 적용**을 진행합니다.
++미국 프리셋은 원본처럼 `LL` / `LL/A`입니다. 코드만 바꾸면 판매 지역은 유지되고, 판매 지역만 고르면 해당 지역 코드도 함께 적용됩니다. 두 메뉴를 모두 고르면 지역 코드 메뉴가 코드 값을 결정합니다.
++판매 지역 키는 원본처럼 현재 파일에 있는 현대/구형 키를 사용합니다. 둘 다 있으면 둘 다 바꾸며, 없으면 현대 키를 추가합니다.
+ 
+-Usually, changing the region code is enough to try enabling AI; there is no need to change Sales Region. Selecting United States for Region Code sets `RegionCode` to `LL` and keeps the sales-region suffix. You can also choose China (Mainland), Hong Kong, Taiwan, Japan or the United Kingdom. Sales Region and Region Code can be applied together: the sales suffix follows Sales Region, while the code follows Region Code.
++두 지역 메뉴에서 한국을 선택하면 `KH` / `KH/A`로 변경할 수 있습니다. 이것은 지역 값의 변경이며 기기의 공장 출하 지역을 판정하는 기능은 아닙니다.
+ 
+-*If you previously changed Sales Region, restore your device’s original sales region and apply it first.*
++백업 화면의 복원은 원본의 **전체 plist 복원**입니다. 지역 값만 골라 되돌리는 별도 로직은 추가하지 않았습니다.
++이 IPA는 LiveContainer 가져오기용 ad-hoc 서명입니다. 일반 iOS 직접 설치용 개발자 서명이 아닙니다.
+ 
+-Disabling a preset or using its Revert button restores the recorded original values and types. Keys that were originally absent are removed. If an older change has no original record, use Remove Added Fields only when you know those fields were added.
++## 빌드와 라이선스
+ 
+-Presets modify capability flags; actual effects depend on the device and OS. China-mainland devices can use the Apple Intelligence and region options to attempt activation; availability also depends on the model, OS version, and Apple services.
++macOS/Xcode에서 `bash scripts/build-ipa.sh`로 검사·테스트·빌드합니다.
++버전은 1.0.1, 빌드 번호는 7, 기존 번들 ID는 유지합니다.
++원본 huamidev 및 서드파티 저작권과 GPL-3.0 라이선스를 보존합니다. `LICENSE`, `THIRD_PARTY_NOTICES.md`, 앱 내 라이선스를 참고하세요.
+ 
+-## Compatibility
+-
+-Supports **iOS / iPadOS 27.x**. **iOS / iPadOS 26.x is not supported for on-device MobileGestalt access.** Powered by [worse_query](https://github.com/forcequitOS/worse_query). SystemGroup access requires iOS 27; available features depend on the device and OS. Local plist editing is also supported.
+-
+-Signing requires a certificate and provisioning profile with at least one usable App Group. Sign the app and its embedded share extension with at least one **common App Group**, and keep the extension when re-signing. Both processes detect their actual signed App Groups at runtime. Distributed IPAs carry ad-hoc signatures with these entitlements embedded so SideStore and AltStore can detect them when re-signing; they are not signed with a developer certificate.
+-
+-## Import a plist
+-
+-In Files or another app, select a MobileGestalt plist, tap **Share**, and choose **GestaltX**. The share extension reads the supplied file and hands it to the app through the shared App Group. Return to GestaltX if it does not open automatically. The app checks a device-bound proof from a GestaltX export, or at least two unique identifiers obtained from this device, then asks you to confirm the import. Files that cannot be verified are rejected. Previously imported files are never used as the reference for device identity.
+-
+-Some original plists contain no unique device identifiers. Export a copy from GestaltX on this device first: its verification key stays in the device-only Keychain and is never included in the file.
+-
+-Shared files are checked at launch and on return to the foreground. Pending edits are preserved until you save or discard them. Confirmed imports open as local documents. **MG Control** supports adding, editing, renaming and deleting typed keys and values. Use **Restore Imported Plist** to restore a verified file to this device; restoration requires a matching system cache layout and an additional confirmation, backs up the current file, and verifies the write. Restart the device afterward.
+-
+-## Language support
+-
+-GestaltX follows your iOS language settings, with English as the default and fallback. Persian includes right-to-left layout support.
+-
+-| Language | Locale |
+-| --- | --- |
+-| English | `en` |
+-| 简体中文 — Simplified Chinese | `zh-Hans` |
+-| 繁體中文（台灣）— Traditional Chinese (Taiwan) | `zh-Hant-TW` |
+-| 繁體中文（香港）— Traditional Chinese (Hong Kong) | `zh-Hant-HK` |
+-| Tiếng Việt — Vietnamese | `vi` |
+-| Русский — Russian | `ru` |
+-| فارسی — Persian | `fa` |
+-| 한국어 — Korean | `ko` |
+-
+-## Credits
+-
+-- [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
+-- [neonmodder123](https://github.com/neonmodder123)
+-- [skadz108](https://github.com/skadz108)
+-- [rooootdev — NeoSpring](https://github.com/rooootdev/neospring)
+-- [Nouvborne — Ketamine](https://github.com/Nouvborne/Ketamine)
+-- [PoomSmart — MGKeys](https://github.com/PoomSmart/MGKeys)
+-- [leminlimez — Nugget](https://github.com/leminlimez/Nugget)
+-- [rooootdev — mond](https://github.com/rooootdev/mond)
+-- [frs0n — GestaltEdit](https://github.com/frs0n/GestaltEdit)
+-
+-## Disclaimer
+-
+-For security research and educational purposes only. Use only on devices you own or are authorized to manage.
+-
+-Back up your data before making changes. Modifying MobileGestalt may cause system instability or require a device restore. You are responsible for the changes you apply and the resulting risks.
+-
+-## License
+-
+-[GNU GPL v3](LICENSE) · Copyright © 2026 huamidev.
+-
+-## Star History
+-
+-<a href="https://www.star-history.com/#huamidev/GestaltX&Date">
+-  <picture>
+-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=huamidev/GestaltX&amp;type=Date&amp;theme=dark" />
+-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=huamidev/GestaltX&amp;type=Date" />
+-    <img width="480" alt="GestaltX Star History" src="https://api.star-history.com/svg?repos=huamidev/GestaltX&amp;type=Date" />
+-  </picture>
+-</a>
++이 기기의 카메라 무음 효과와 은행 앱 감지 여부를 빌드 테스트로 보증하지 않습니다.
+--- upstream/scripts/generate_localization.py
++++ RegionCode/scripts/generate_localization.py
+@@ -224,6 +224,7 @@
+ Security Research Device	安全研究设备
+ Change the SRD capability flag. This does not turn the device into an Apple SRD.	更改 SRD 功能标记，不会将设备变成 Apple 官方安全研究设备。
+ United States	美国
++South Korea	韩国
+ Hong Kong	中国香港
+ Japan	日本
+ China (Mainland)	中国大陆

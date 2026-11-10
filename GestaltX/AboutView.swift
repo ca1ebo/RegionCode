@@ -24,19 +24,6 @@ struct AboutView: View {
                 LabeledContent(L("Minimum OS"), value: "iOS 26.0")
                 NavigationLink { CompatibilityView() } label: { Label(L("Compatibility"), systemImage: "iphone.badge.checkmark") }
             }
-            Section(L("Special Thanks")) {
-                Link(destination: URL(string: "https://github.com/forcequitOS/worse_query")!) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "cpu").font(.title3).foregroundStyle(.blue)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("worse_query").font(.headline).foregroundStyle(.primary)
-                            Text("forcequitOS · Taj C").font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.tertiary)
-                    }.padding(.vertical, 6)
-                }
-            }
             Section {
                 NavigationLink { CreditsView() } label: { Label(L("Credits & Licenses"), systemImage: "text.book.closed") }
             } footer: {

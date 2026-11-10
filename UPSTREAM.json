@@ -36,10 +36,6 @@
       "sha256": "146a623ac4a8012181e40b52ebd863a16cb1f15e5f3c8cbb3699e78c13516055"
     },
     {
-      "path": "GestaltX/Capabilities.swift",
-      "sha256": "e0fae6d7c24fd4661142b6f2593d3bce1551b25f7c4f796c054a607da9c14140"
-    },
-    {
       "path": "GestaltX/DeviceBoundPlist.swift",
       "sha256": "8c17b5bf932a930aba2ee563fcbaeaefec05a36302db84ef8cfaac16fb75037b"
     },
@@ -100,14 +96,6 @@
       "sha256": "e5a5b1b213d99c0ea7066977f3c9f970f847983f7b2f5f1c790b162545e816e1"
     },
     {
-      "path": "GestaltX/Localizable.xcstrings",
-      "sha256": "3e997c9e61fb1157d7f70dd42537a32d383f4ed892312d2da5977261436b81ac"
-    },
-    {
-      "path": "GestaltX/Localization.swift",
-      "sha256": "8dfdfab98912903c1d6038ac46ac8e5f14cfebea2f3bd0f3417183d09088fc96"
-    },
-    {
       "path": "GestaltX/MobileGestaltCacheLayout.swift",
       "sha256": "972c8bfd12879c7fbd68bd23e2eb9160ac5da2b26979e88e9223832ff6ec3cd6"
     },
@@ -134,34 +122,6 @@
     {
       "path": "LICENSE",
       "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
-    },
-    {
-      "path": "localization/fa.json",
-      "sha256": "5dca0da7f95d60c5566c0bc0fbe302d02df4585e9d754dcb51f28d1daf658ee1"
-    },
-    {
-      "path": "localization/ko.json",
-      "sha256": "776bcb80ed2a2e568b35947abd283b5d217299b36523af33ebec6a1d4f196a72"
-    },
-    {
-      "path": "localization/ru.json",
-      "sha256": "fcf228d9af0949763bc3f0b7cfaf8a6abb9a5f9a969970a825510d0bedfa4c34"
-    },
-    {
-      "path": "localization/vi.json",
-      "sha256": "60cef3cb1e26bbd540f0724d7e4aeaa6cfb09092c7539b6aec3b47dc07ef80e3"
-    },
-    {
-      "path": "localization/zh-Hant-HK.json",
-      "sha256": "f485b63aed79d0ac0d2ffe8dda6937a5dbf28a75769fd5703627e4ef4ca0a0fa"
-    },
-    {
-      "path": "localization/zh-Hant-TW.json",
-      "sha256": "06cadb287b0f4833156af8d05a860bf43f19e947c0b144a0e4a73f06ff8b46bb"
-    },
-    {
-      "path": "scripts/generate_localization.py",
-      "sha256": "5a6b5da1c604af53613feda04243d2e176fbb0c38cfffeab6e157d86ce32b408"
     },
     {
       "path": "Shared/SharedAppGroups.swift",
@@ -230,13 +190,25 @@
     "GestaltX/AboutView.swift",
     "GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
     "GestaltX/Assets.xcassets/AppMark.imageset/AppMark.png",
+    "GestaltX/Capabilities.swift",
     "GestaltX/ContentView.swift",
     "GestaltX/GestaltManager.swift",
     "GestaltX/GestaltX.entitlements",
+    "GestaltX/Localizable.xcstrings",
+    "GestaltX/Localization.swift",
     "GestaltX/WelcomeView.swift",
-    "GestaltX.xcodeproj/project.pbxproj"
+    "GestaltX.xcodeproj/project.pbxproj",
+    "localization/fa.json",
+    "localization/ko.json",
+    "localization/ru.json",
+    "localization/vi.json",
+    "localization/zh-Hant-HK.json",
+    "localization/zh-Hant-TW.json",
+    "README.md",
+    "scripts/generate_localization.py"
   ],
   "manager_upstream_sha256": "ca8ca914a804358ef9592b67693a77788cc469b13dff5ab18150d01819d0be0e",
   "region_sections_sha256": "4d5a7b447b4b1f1855c1b95afb88318984f5ac5e3cc702186dfc753728180c9b",
-  "review_sha256": "e39330304985904dfaac23faec4f805fa42cb36d46e833420b58c46393cf7d41"
+  "review_sha256": "e39330304985904dfaac23faec4f805fa42cb36d46e833420b58c46393cf7d41",
+  "capabilities_upstream_sha256": "9de27c0e8a2c85ae496a3d7a2f1976dfc01faec02e00cf4d9c7f28624c9a36f1"
 }

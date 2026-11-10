@@ -6,6 +6,8 @@ import Foundation
         if !condition { throw Failure(message: message) }
     }
     static func main() async throws {
+        guard let korea = RegionPreset.all.first(where: { $0.id == "KR" }) else { throw Failure(message: "Missing Korean preset") }
+        try expect(korea.code == "KH" && korea.info == "KH/A", "Korea uses KH / KH/A")
         let fm = FileManager.default
         let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -49,11 +51,19 @@ import Foundation
             let reopened = GestaltFileStore(deviceURL: device, backupDirectory: backups, deviceID: "previous-installation", acquire: { 1 }, release: { _ in })
             let loaded = try await reopened.loadDevice()
             try expect(loaded.document.matches(committed.document), "Both regional selections persist across store reopening")
+            var korean = loaded.document
+            korean.applyRegion(salesRegion: korea, regionCode: korea)
+            _ = try await reopened.commit(korean, expected: loaded)
+            let returnedToKorea = try await reopened.loadDevice()
+            try expect(returnedToKorea.document.extra[GestaltKeys.regionCode] as? String == "KH", "Korean code persists after changing back from foreign values")
+            for key in suffixKeys.isEmpty ? [GestaltKeys.regionInfo] : suffixKeys {
+                try expect(returnedToKorea.document.extra[key] as? String == "KH/A", "Korean sales suffix persists for modern/legacy layouts")
+            }
             let records = try await reopened.backups()
             guard let initial = records.sorted(by: { $0.date < $1.date }).first else { throw Failure(message: "Missing original backup") }
             let backup = try GestaltDocument(data: await reopened.backupData(initial))
             try expect(backup.matches(original), "Original backup survives app update with same identity and path")
-            let restored = try await reopened.commit(backup, expected: loaded, restoring: initial)
+            let restored = try await reopened.commit(backup, expected: returnedToKorea, restoring: initial)
             try expect(restored.document.matches(original), "Original restore restores both region values")
         }
         print("PASS: \(cases) regional selection/suffix combinations, write/reopen/backup/restore for four layouts")
